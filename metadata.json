@@ -1,0 +1,6 @@
+{
+  "name": "Crossing Coffee",
+  "description": "Coffee & Food Ordering Storefront and Admin POS Dashboard with Supabase support, sugar level and Khmer food add-ons, quick orders, and full CMS management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Kantumruy Pro", ui-sans-serif, system-ui, sans-serif;
+  --font-serif-display: "Playfair Display", Georgia, serif;
+  --font-khmer: "Kantumruy Pro", "Plus Jakarta Sans", sans-serif;
+  --color-espresso-950: #1E1815;
+  --color-espresso-900: #2C221E;
+  --color-espresso-800: #3E312A;
+  --color-gold: #D4A373;
+  --color-gold-dark: #BA8958;
+  --color-gold-soft: #F7EFE6;
+  --color-border-warm: #E8DFD5;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: "Plus Jakarta Sans", "Kantumruy Pro", ui-sans-serif, system-ui, sans-serif;
+  }
+
+  .font-khmer {
+    font-family: "Kantumruy Pro", "Plus Jakarta Sans", sans-serif;
+  }
+
+  .font-editorial {
+    font-family: "Playfair Display", Georgia, serif;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.hero-espresso-gradient {
+  background:
+    radial-gradient(60% 80% at 50% 45%, rgba(68, 52, 42, 0.72) 0%, rgba(30, 24, 21, 0.94) 72%, rgba(20, 15, 12, 0.98) 100%),
+    linear-gradient(180deg, #1E1815 0%, #2C221E 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
