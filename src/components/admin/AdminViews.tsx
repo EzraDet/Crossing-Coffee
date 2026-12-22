@@ -1289,10 +1289,10 @@ export const MigrationView: React.FC<{
 
   const statusMessage =
     supabaseStatus === 'connected' || (supabaseConnected && !supabaseStatus)
-      ? 'Connected to Supabase via environment variables.'
+      ? 'Connected directly to Supabase via @supabase/supabase-js.'
       : supabaseStatus === 'needs_migration'
-        ? 'Supabase credentials are connected, but the tables are missing. Run the SQL script below in your Supabase SQL Editor to activate live Supabase storage.'
-        : 'Currently using built-in server datastore. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Secrets to switch to Supabase.';
+        ? 'Supabase is connected, but the tables are missing. Run the SQL script below in your Supabase SQL Editor.'
+        : 'Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your environment settings to connect Supabase.';
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(SUPABASE_SQL_MIGRATION);

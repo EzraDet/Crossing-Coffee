@@ -35,22 +35,7 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
 
     setUploading(true);
     try {
-      const dataBase64 = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const result = String(reader.result || '');
-          const base64 = result.includes(',') ? result.split(',')[1] : result;
-          resolve(base64);
-        };
-        reader.onerror = () => reject(new Error('Failed to read file.'));
-        reader.readAsDataURL(file);
-      });
-
-      const uploaded = await api.uploadImage({
-        filename: file.name,
-        mimeType: file.type,
-        dataBase64,
-      });
+      const uploaded = await api.uploadImage(file);
       onChange(uploaded.url);
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : 'Upload failed.');
