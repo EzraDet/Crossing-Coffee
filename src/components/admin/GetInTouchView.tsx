@@ -777,7 +777,7 @@ export const GetInTouchView: React.FC<GetInTouchViewProps> = ({
                       <div className="min-w-0 space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-sm font-bold text-[#171717]">
-                            {msg.name}
+                            {msg.full_name}
                           </span>
                           <span
                             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${

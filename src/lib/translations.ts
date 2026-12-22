@@ -70,6 +70,7 @@ export interface Translations {
   tabReports: string;
   tabBanners: string;
   tabGetInTouch: string;
+  tabMessages: string;
   tabSettings: string;
   tabMigration: string;
 
@@ -82,6 +83,7 @@ export interface Translations {
   subReports: string;
   subBanners: string;
   subGetInTouch: string;
+  subMessages: string;
   subSettings: string;
   subMigration: string;
 
@@ -334,6 +336,24 @@ export interface Translations {
   alertNewOrderReceived: string;
   alertTestToastLabel: string;
   alertViewOrdersBtn: string;
+  alertNewMessageReceived: string;
+  alertViewMessagesBtn: string;
+
+  // Dedicated Messages Inbox
+  msgFilterAll: string;
+  msgFilterUnread: string;
+  msgFilterRead: string;
+  msgSearchPlaceholder: string;
+  msgMarkAllRead: string;
+  msgSelectPrompt: string;
+  msgCallAction: string;
+  msgTelegramAction: string;
+  msgCopyPhone: string;
+  msgCopied: string;
+  msgDeleteBtn: string;
+  msgDeleteConfirm: string;
+  msgDeleteCancel: string;
+  msgNoMatches: string;
 }
 
 export const translations: Record<Language, Translations> = {
@@ -401,6 +421,7 @@ export const translations: Record<Language, Translations> = {
     tabReports: 'Reports',
     tabBanners: 'Banners',
     tabGetInTouch: 'Get In Touch',
+    tabMessages: 'Messages',
     tabSettings: 'Store Settings',
     tabMigration: 'Migration',
 
@@ -411,7 +432,8 @@ export const translations: Record<Language, Translations> = {
     subOrders: 'Track customer orders, sugar levels, food add-ons, and fulfillment status.',
     subReports: 'Analyze daily sales, completed vs cancelled orders, and export Excel reports.',
     subBanners: 'Customize the storefront hero subtitle, title, description, buttons, and imagery.',
-    subGetInTouch: 'Manage Contact page details, open hours, Google Maps, banner CTAs, and customer messages.',
+    subGetInTouch: 'Manage Contact page details, open hours, Google Maps, and banner CTAs.',
+    subMessages: 'Read, search, and respond to customer inquiries from the Contact form.',
     subSettings: 'Edit shop name, logo, navbar links, footer content, and contact channels.',
     subMigration: 'Supabase SQL schema, RLS policies, and coffee-assets storage setup script.',
 
@@ -653,6 +675,23 @@ export const translations: Record<Language, Translations> = {
     alertNewOrderReceived: 'New Order Received',
     alertTestToastLabel: 'Test Alert Preview',
     alertViewOrdersBtn: 'View Orders',
+    alertNewMessageReceived: 'New Customer Message',
+    alertViewMessagesBtn: 'View Messages',
+
+    msgFilterAll: 'All',
+    msgFilterUnread: 'Unread',
+    msgFilterRead: 'Read',
+    msgSearchPlaceholder: 'Search by name, phone, or message...',
+    msgMarkAllRead: 'Mark All as Read',
+    msgSelectPrompt: 'Select a message to view full details.',
+    msgCallAction: 'Call',
+    msgTelegramAction: 'Telegram',
+    msgCopyPhone: 'Copy Phone',
+    msgCopied: 'Copied!',
+    msgDeleteBtn: 'Delete Message',
+    msgDeleteConfirm: 'Confirm Delete',
+    msgDeleteCancel: 'Cancel',
+    msgNoMatches: 'No messages match your search or filter.',
   },
   km: {
     navHome: 'ទំព័រដើម',
@@ -718,6 +757,7 @@ export const translations: Record<Language, Translations> = {
     tabReports: 'របាយការណ៍លក់',
     tabBanners: 'បដាផ្សព្វផ្សាយ',
     tabGetInTouch: 'ទំនាក់ទំនង',
+    tabMessages: 'សារអតិថិជន',
     tabSettings: 'ការកំណត់ហាង',
     tabMigration: 'មូលដ្ឋានទិន្នន័យ',
 
@@ -728,7 +768,8 @@ export const translations: Record<Language, Translations> = {
     subOrders: 'តាមដានការកម្ម៉ង់អតិថិជន កម្រិតស្ករ គ្រឿងបន្ថែម និងស្ថានភាព។',
     subReports: 'វិភាគការលក់ប្រចាំថ្ងៃ ការកម្ម៉ង់ជោគជ័យ ឬបោះបង់ និងទាញយក Excel។',
     subBanners: 'កែសម្រួលចំណងជើង ការពិពណ៌នា ប៊ូតុង និងរូបភាពផ្ទៃខាងក្រោយ។',
-    subGetInTouch: 'គ្រប់គ្រងទំព័រទំនាក់ទំនង ម៉ោងបើក Google Maps ប៊ូតុងបដា និងសារអតិថិជន។',
+    subGetInTouch: 'គ្រប់គ្រងទំព័រទំនាក់ទំនង ម៉ោងបើក Google Maps និងប៊ូតុងបដា។',
+    subMessages: 'អាន ស្វែងរក និងឆ្លើយតបសារអតិថិជនពីទម្រង់ទំនាក់ទំនង។',
     subSettings: 'កែប្រែឈ្មោះហាង ឡូហ្គោ តំណភ្ជាប់ និងព័ត៌មានទំនាក់ទំនង។',
     subMigration: 'ស្គ្រីប Supabase SQL និងការកំណត់កន្លែងផ្ទុករូបភាព។',
 
@@ -970,6 +1011,23 @@ export const translations: Record<Language, Translations> = {
     alertNewOrderReceived: 'បានទទួលការកម្ម៉ង់ថ្មី',
     alertTestToastLabel: 'ការសាកល្បងសំឡេងជូនដំណឹង',
     alertViewOrdersBtn: 'មើលការកម្ម៉ង់',
+    alertNewMessageReceived: 'មានសារថ្មីពីអតិថិជន',
+    alertViewMessagesBtn: 'មើលសារអតិថិជន',
+
+    msgFilterAll: 'ទាំងអស់',
+    msgFilterUnread: 'មិនទាន់អាន',
+    msgFilterRead: 'អានរួច',
+    msgSearchPlaceholder: 'ស្វែងរកតាមឈ្មោះ លេខទូរស័ព្ទ ឬសារ...',
+    msgMarkAllRead: 'សម្គាល់ថាបានអានទាំងអស់',
+    msgSelectPrompt: 'សូមជ្រើសរើសសារដើម្បីមើលព័ត៌មានលម្អិត។',
+    msgCallAction: 'ហៅទូរស័ព្ទ',
+    msgTelegramAction: 'Telegram',
+    msgCopyPhone: 'ចម្លងលេខ',
+    msgCopied: 'បានចម្លង!',
+    msgDeleteBtn: 'លុបសារ',
+    msgDeleteConfirm: 'បញ្ជាក់ការលុប',
+    msgDeleteCancel: 'បោះបង់',
+    msgNoMatches: 'មិនមានសារត្រូវនឹងការស្វែងរករបស់អ្នកទេ។',
   },
 };
 

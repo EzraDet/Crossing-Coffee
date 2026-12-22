@@ -87,7 +87,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
     setSubmitting(true);
     try {
       await api.submitContactMessage({
-        name: name.trim(),
+        full_name: name.trim(),
         phone: phone.trim(),
         message: message.trim(),
       });
@@ -287,7 +287,9 @@ export const ContactPage: React.FC<ContactPageProps> = ({
             {submitted && (
               <div className="flex items-start gap-2.5 p-3.5 rounded border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-medium">
                 <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{t.messageSentSuccess}</span>
+                <span>
+                  Thank you! Your message has been sent. / សូមអរគុណ! សាររបស់អ្នកត្រូវបានផ្ញើដោយជោគជ័យ។
+                </span>
               </div>
             )}
 

@@ -236,7 +236,7 @@ function normalizeBanner(row: Record<string, unknown>): Banner {
 function normalizeContactMessage(row: Record<string, unknown>): ContactMessage {
   return {
     id: String(row.id),
-    name: String(row.name || ''),
+    full_name: String(row.full_name ?? row.name ?? ''),
     phone: String(row.phone || ''),
     message: String(row.message || ''),
     is_read: Boolean(row.is_read),
@@ -903,16 +903,16 @@ export const api = {
 
   // ---------- Contact Messages (Get In Touch Form) ----------
   async submitContactMessage(payload: {
-    name: string;
+    full_name: string;
     phone: string;
     message: string;
   }): Promise<ContactMessage> {
     const client = requireSupabase();
-    const name = payload.name.trim();
+    const fullName = payload.full_name.trim();
     const phone = payload.phone.trim();
     const message = payload.message.trim();
 
-    if (!name) throw new Error('Please enter your name.');
+    if (!fullName) throw new Error('Please enter your name.');
     if (phone.length < 4) throw new Error('Please enter a valid phone number.');
     if (!message) throw new Error('Please enter your message.');
 
@@ -920,7 +920,7 @@ export const api = {
     const created_at = new Date().toISOString();
     const newRow = {
       id,
-      name,
+      full_name: fullName,
       phone,
       message,
       is_read: false,
@@ -928,7 +928,21 @@ export const api = {
 
     // Intentionally omit .select() so anon visitors can INSERT messages under strict
     // RLS without needing SELECT permission on other customers' messages.
-    const { error } = await client.from('contact_messages').insert(newRow);
+    let { error } = await client.from('contact_messages').insert([newRow]);
+
+    // Graceful fallback if an earlier schema still uses `name` instead of `full_name`
+    if (error && isMissingColumnError(error)) {
+      ({ error } = await client.from('contact_messages').insert([
+        {
+          id,
+          name: fullName,
+          phone,
+          message,
+          is_read: false,
+        },
+      ]));
+    }
+
     if (error && isMissingTableError(error)) {
       throw new Error(
         'The contact_messages table is not created yet. Please run the SQL migration script in Supabase SQL Editor.'
@@ -973,6 +987,16 @@ export const api = {
       .single();
     throwIfError(error, 'Failed to update message status.');
     return normalizeContactMessage(data as Record<string, unknown>);
+  },
+
+  async markAllContactMessagesRead(): Promise<{ ok: boolean }> {
+    const client = requireSupabase();
+    const { error } = await client
+      .from('contact_messages')
+      .update({ is_read: true })
+      .eq('is_read', false);
+    throwIfError(error, 'Failed to mark all messages as read.');
+    return { ok: true };
   },
 
   async deleteContactMessage(id: string): Promise<{ ok: boolean }> {

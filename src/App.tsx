@@ -34,6 +34,7 @@ function parseRoute(pathname: string): AppRoute {
     'reports',
     'banners',
     'get-in-touch',
+    'messages',
     'settings',
     'migration',
   ];

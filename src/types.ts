@@ -119,7 +119,7 @@ export interface SiteSettings {
 
 export interface ContactMessage {
   id: string;
-  name: string;
+  full_name: string;
   phone: string;
   message: string;
   is_read: boolean;

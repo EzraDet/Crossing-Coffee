@@ -124,14 +124,35 @@ create table if not exists public.site_settings (
 -- Contact Messages (Get In Touch Form)
 create table if not exists public.contact_messages (
   id uuid primary key default gen_random_uuid(),
-  name text not null,
+  full_name text not null,
   phone text not null,
   message text not null,
   is_read boolean not null default false,
   created_at timestamptz not null default now()
 );
 
+-- Upgrade legacy contact_messages.name column -> full_name without data loss
+do $$
+begin
+  if exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'contact_messages'
+      and column_name = 'name'
+  ) and not exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'contact_messages'
+      and column_name = 'full_name'
+  ) then
+    alter table public.contact_messages rename column name to full_name;
+  end if;
+end $$;
+
 create index if not exists idx_contact_messages_created on public.contact_messages(created_at desc);
+create index if not exists idx_contact_messages_is_read on public.contact_messages(is_read);
 
 -- Safe column upgrades for existing installations
 alter table public.banners add column if not exists subtitle_kh text not null default 'សូមស្វាគមន៍មកកាន់';
@@ -438,7 +459,7 @@ create policy "Authenticated manage coffee-assets"
   with check (bucket_id = 'coffee-assets');
 
 -- ============================================================
--- 5. REALTIME REPLICATION: orders table
+-- 5. REALTIME REPLICATION: orders & contact_messages tables
 -- ============================================================
 do $$
 begin
@@ -450,6 +471,16 @@ begin
       and tablename = 'orders'
   ) then
     alter publication supabase_realtime add table public.orders;
+  end if;
+
+  if not exists (
+    select 1
+    from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'contact_messages'
+  ) then
+    alter publication supabase_realtime add table public.contact_messages;
   end if;
 end $$;
 

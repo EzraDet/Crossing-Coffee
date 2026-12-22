@@ -211,3 +211,40 @@ export async function triggerOrderAlert(options?: {
   await playOrderChime();
   speakKhmerOrderAlert(options?.text || KHMER_ORDER_ALERT_TEXT);
 }
+
+export function playMessageChime(force = false): void {
+  if (!force && !getSoundAlertsEnabled()) return;
+  const ctx = getOrCreateAudioContext();
+  if (!ctx) return;
+
+  const runSoftTone = () => {
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.16, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.4);
+    } catch {
+      // ignore playback failures
+    }
+  };
+
+  if (ctx.state === 'suspended') {
+    ctx
+      .resume()
+      .then(runSoftTone)
+      .catch(() => {});
+  } else {
+    runSoftTone();
+  }
+}

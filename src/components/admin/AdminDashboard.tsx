@@ -10,6 +10,7 @@ import {
   Image as ImageIcon,
   LayoutGrid,
   LogOut,
+  Mail,
   Menu,
   MessageSquare,
   Package,
@@ -40,6 +41,7 @@ import { api, setAdminToken } from '../../lib/api';
 import { supabase } from '../../lib/supabase';
 import {
   getSoundAlertsEnabled,
+  playMessageChime,
   setSoundAlertsEnabled,
   triggerOrderAlert,
   unlockOrderAudio,
@@ -59,9 +61,10 @@ import {
 } from './AdminViews';
 import { ReportsView } from './ReportsView';
 import { GetInTouchView } from './GetInTouchView';
+import { MessagesTab } from './MessagesTab';
 import {
   OrderAlertToastStack,
-  type IncomingOrderToast,
+  type IncomingAlertToast,
 } from './OrderAlertToast';
 
 export type AdminTab =
@@ -73,6 +76,7 @@ export type AdminTab =
   | 'reports'
   | 'banners'
   | 'get-in-touch'
+  | 'messages'
   | 'settings'
   | 'migration';
 
@@ -94,6 +98,7 @@ const NAV_ITEMS: { id: AdminTab; icon: React.ComponentType<{ className?: string 
   { id: 'reports', icon: BarChart3 },
   { id: 'banners', icon: ImageIcon },
   { id: 'get-in-touch', icon: MessageSquare },
+  { id: 'messages', icon: Mail },
   { id: 'settings', icon: Settings },
   { id: 'migration', icon: ArrowLeftRight },
 ];
@@ -126,8 +131,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() =>
     getSoundAlertsEnabled()
   );
-  const [orderToasts, setOrderToasts] = useState<IncomingOrderToast[]>([]);
+  const [orderToasts, setOrderToasts] = useState<IncomingAlertToast[]>([]);
   const seenOrderIdsRef = useRef<Set<string>>(new Set());
+  const seenMessageIdsRef = useRef<Set<string>>(new Set());
   const toastTimersRef = useRef<Map<string, number>>(new Map());
 
   // Products filter & modal state
@@ -151,7 +157,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   }, []);
 
   const pushOrderToast = useCallback(
-    (toast: IncomingOrderToast) => {
+    (toast: IncomingAlertToast) => {
       setOrderToasts((prev) => [toast, ...prev].slice(0, 3));
       const timerId = window.setTimeout(() => {
         dismissToast(toast.toastId);
@@ -169,10 +175,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     };
   }, []);
 
-  // Live pending orders count synced across sidebar badge & realtime updates
+  // Live pending orders & unread messages counts synced across sidebar badges & realtime updates
   const pendingCount = useMemo(
     () => orders.filter((o) => o.status === 'pending').length,
     [orders]
+  );
+  const unreadMessagesCount = useMemo(
+    () => contactMessages.filter((m) => !m.is_read).length,
+    [contactMessages]
   );
 
   // Unlock audio context smoothly on the first user gesture in Admin
@@ -214,6 +224,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setBanners(banRes);
       setSettings(setRes);
       setContactMessages(msgRes.messages);
+      msgRes.messages.forEach((m) => seenMessageIdsRef.current.add(m.id));
       setMessagesTableMissing(msgRes.tableMissing);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load admin data.');
@@ -284,11 +295,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
           pushOrderToast({
             toastId: `order-${newOrder.id}-${Date.now()}`,
-            orderId: newOrder.id,
+            kind: 'order',
+            recordId: newOrder.id,
             customerName: newOrder.customer_name || 'Customer',
             phoneNumber: newOrder.phone_number || '',
             totalAmount: newOrder.total_amount,
-            itemSummary,
+            previewText: itemSummary,
           });
 
           void triggerOrderAlert();
@@ -330,6 +342,92 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     };
   }, [pushOrderToast]);
 
+  // Supabase Realtime subscription on public.contact_messages across all Admin tabs
+  useEffect(() => {
+    if (!supabase) return;
+
+    const normalizeRealtimeMessage = (
+      row: Record<string, unknown>
+    ): ContactMessage => ({
+      id: String(row.id || ''),
+      full_name: String(row.full_name ?? row.name ?? ''),
+      phone: String(row.phone || ''),
+      message: String(row.message || ''),
+      is_read: Boolean(row.is_read),
+      created_at: String(row.created_at || new Date().toISOString()),
+    });
+
+    const channel = supabase
+      .channel('messages-realtime')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'contact_messages' },
+        (payload) => {
+          const newMsg = normalizeRealtimeMessage(
+            (payload.new || {}) as Record<string, unknown>
+          );
+          if (!newMsg.id || seenMessageIdsRef.current.has(newMsg.id)) return;
+          seenMessageIdsRef.current.add(newMsg.id);
+
+          setMessagesTableMissing(false);
+          setContactMessages((prev) => [
+            newMsg,
+            ...prev.filter((m) => m.id !== newMsg.id),
+          ]);
+
+          const preview =
+            newMsg.message.length > 60
+              ? `${newMsg.message.slice(0, 60)}…`
+              : newMsg.message;
+
+          pushOrderToast({
+            toastId: `message-${newMsg.id}-${Date.now()}`,
+            kind: 'message',
+            recordId: newMsg.id,
+            customerName: newMsg.full_name || 'Guest',
+            phoneNumber: newMsg.phone || '',
+            previewText: preview,
+          });
+
+          playMessageChime();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'contact_messages' },
+        (payload) => {
+          const updated = normalizeRealtimeMessage(
+            (payload.new || {}) as Record<string, unknown>
+          );
+          if (!updated.id) return;
+          setContactMessages((prev) => {
+            const exists = prev.some((m) => m.id === updated.id);
+            if (!exists) return [updated, ...prev];
+            return prev.map((m) => (m.id === updated.id ? updated : m));
+          });
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'contact_messages' },
+        (payload) => {
+          const deletedId = String(
+            ((payload.old || {}) as Record<string, unknown>).id || ''
+          );
+          if (!deletedId) return;
+          seenMessageIdsRef.current.delete(deletedId);
+          setContactMessages((prev) => prev.filter((m) => m.id !== deletedId));
+        }
+      )
+      .subscribe();
+
+    return () => {
+      if (supabase) {
+        void supabase.removeChannel(channel);
+      }
+    };
+  }, [pushOrderToast]);
+
   const handleToggleSound = async () => {
     const next = !soundEnabled;
     setSoundEnabled(next);
@@ -343,11 +441,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     await unlockOrderAudio();
     pushOrderToast({
       toastId: `test-alert-${Date.now()}`,
-      orderId: 'TEST',
+      kind: 'order',
+      recordId: 'TEST',
       customerName: 'Sophea Chan',
       phoneNumber: '012 345 678',
       totalAmount: 2.5,
-      itemSummary: 'ICE LATTE × 2',
+      previewText: 'ICE LATTE × 2',
       isTest: true,
     });
     await triggerOrderAlert({ force: true });
@@ -428,6 +527,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     reports: { title: t.tabReports, subtitle: t.subReports },
     banners: { title: t.tabBanners, subtitle: t.subBanners },
     'get-in-touch': { title: t.tabGetInTouch, subtitle: t.subGetInTouch },
+    messages: { title: t.tabMessages, subtitle: t.subMessages },
     settings: { title: t.tabSettings, subtitle: t.subSettings },
     migration: { title: t.tabMigration, subtitle: t.subMigration },
   };
@@ -487,6 +587,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       aria-label={`${pendingCount} pending orders`}
                     >
                       {pendingCount}
+                    </span>
+                  )}
+                  {id === 'messages' && unreadMessagesCount > 0 && (
+                    <span
+                      className="ml-auto bg-red-600 text-white text-xs font-bold rounded-full px-2 py-0.5 tabular-nums leading-none"
+                      aria-label={`${unreadMessagesCount} unread messages`}
+                    >
+                      {unreadMessagesCount}
                     </span>
                   )}
                 </button>
@@ -570,6 +678,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           aria-label={`${pendingCount} pending orders`}
                         >
                           {pendingCount}
+                        </span>
+                      )}
+                      {id === 'messages' && unreadMessagesCount > 0 && (
+                        <span
+                          className="ml-auto bg-red-600 text-white text-xs font-bold rounded-full px-2 py-0.5 tabular-nums leading-none"
+                          aria-label={`${unreadMessagesCount} unread messages`}
+                        >
+                          {unreadMessagesCount}
                         </span>
                       )}
                     </button>
@@ -1105,6 +1221,46 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 />
               )}
 
+              {/* MESSAGES TAB */}
+              {activeTab === 'messages' && (
+                <MessagesTab
+                  messages={contactMessages}
+                  tableMissing={messagesTableMissing}
+                  onToggleRead={async (id, is_read) => {
+                    setContactMessages((prev) =>
+                      prev.map((m) => (m.id === id ? { ...m, is_read } : m))
+                    );
+                    try {
+                      await api.markContactMessageRead(id, is_read);
+                    } catch (err) {
+                      await loadAll();
+                      throw err;
+                    }
+                  }}
+                  onMarkAllRead={async () => {
+                    setContactMessages((prev) =>
+                      prev.map((m) => ({ ...m, is_read: true }))
+                    );
+                    try {
+                      await api.markAllContactMessagesRead();
+                    } catch (err) {
+                      await loadAll();
+                      throw err;
+                    }
+                  }}
+                  onDelete={async (id) => {
+                    seenMessageIdsRef.current.delete(id);
+                    setContactMessages((prev) => prev.filter((m) => m.id !== id));
+                    try {
+                      await api.deleteContactMessage(id);
+                    } catch (err) {
+                      await loadAll();
+                      throw err;
+                    }
+                  }}
+                />
+              )}
+
               {/* SETTINGS TAB */}
               {activeTab === 'settings' && settings && (
                 <SettingsView
@@ -1141,12 +1297,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         }}
         onSave={handleSaveProduct}
       />
-      {/* Real-time Incoming Order Toast Notifications */}
+      {/* Real-time Incoming Order & Message Toast Notifications */}
       <OrderAlertToastStack
         toasts={orderToasts}
         onViewOrders={(toastId) => {
           dismissToast(toastId);
           selectTab('orders');
+        }}
+        onViewMessages={(toastId) => {
+          dismissToast(toastId);
+          selectTab('messages');
         }}
         onDismiss={dismissToast}
       />
