@@ -148,14 +148,6 @@ export const Storefront: React.FC<StorefrontProps> = ({
             </nav>
 
             <LanguageSwitcher variant="dark" />
-
-            <button
-              type="button"
-              onClick={onNavigateAdmin}
-              className="px-3.5 py-1.5 rounded-md border border-white/20 text-[11px] font-semibold tracking-wider text-white/90 hover:border-[#D4A373] hover:text-[#D4A373] transition-colors whitespace-nowrap shrink-0"
-            >
-              {t.navAdmin}
-            </button>
           </div>
         </div>
       </header>
@@ -385,8 +377,17 @@ export const Storefront: React.FC<StorefrontProps> = ({
         </div>
 
         <div className="border-t border-white/10">
-          <div className="max-w-[1200px] mx-auto px-5 md:px-8 py-4 text-[11px] text-[#BCAE9E]">
-            {settings.copyright_text || '© 2026 CROSSING COFFEE. All rights reserved.'}
+          <div className="max-w-[1200px] mx-auto px-5 md:px-8 py-4 flex items-center justify-between gap-4 text-[11px] text-[#BCAE9E]">
+            <span>
+              {settings.copyright_text || '© 2026 CROSSING COFFEE. All rights reserved.'}
+            </span>
+            <button
+              type="button"
+              onClick={onNavigateAdmin}
+              className="bg-transparent border-none p-0 text-xs text-white/50 hover:text-white/90 transition-colors cursor-pointer"
+            >
+              {t.navAdmin}
+            </button>
           </div>
         </div>
       </footer>

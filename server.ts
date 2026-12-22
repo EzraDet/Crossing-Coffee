@@ -25,15 +25,65 @@ const DATA_DIR = path.resolve(__dirname, 'data');
 const STORE_PATH = path.resolve(DATA_DIR, 'store.json');
 const UPLOADS_DIR = path.resolve(__dirname, 'public', 'uploads');
 
-// Optional Supabase server client (uses service role key strictly on server)
-const SUPABASE_URL = process.env.SUPABASE_URL?.trim() || '';
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || '';
+function normalizeSupabaseUrl(raw: string | undefined): string {
+  const cleaned = (raw || '').trim().replace(/^['"]|['"]$/g, '').trim();
+  if (!cleaned) return '';
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.toString().replace(/\/$/, '');
+    }
+  } catch {
+    // ignore invalid placeholder URLs
+  }
+  return '';
+}
+
+const DEFAULT_PUBLIC_SUPABASE_URL = 'https://uukbzgbqzwigwkoewxaa.supabase.co';
+const DEFAULT_PUBLIC_SUPABASE_ANON_KEY =
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV1a2J6Z2JxendpZ3drb2V3eGFhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4OTkwMjgsImV4cCI6MjExMzQ3NTAyOH0.RnC7WGrrMQ8-xjXfKP7sUzb1hZjd8nEFR2zgf7db-UA';
+
+// Optional Supabase server client (uses service role key strictly from server env)
+const rawSupabaseUrl =
+  process.env.SUPABASE_URL?.trim() ||
+  process.env.VITE_SUPABASE_URL?.trim() ||
+  process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ||
+  '';
+const SUPABASE_URL = normalizeSupabaseUrl(rawSupabaseUrl);
+const SUPABASE_SERVICE_ROLE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '')
+  .trim()
+  .replace(/^['"]|['"]$/g, '')
+  .trim();
+const SUPABASE_ANON_KEY = (
+  process.env.SUPABASE_ANON_KEY ||
+  process.env.SUPABASE_PUBLISHABLE_KEY ||
+  process.env.VITE_SUPABASE_ANON_KEY ||
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+  ''
+)
+  .trim()
+  .replace(/^['"]|['"]$/g, '')
+  .trim();
+
 const supabaseAdmin: SupabaseClient | null =
   SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY
     ? createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
         auth: { autoRefreshToken: false, persistSession: false },
       })
     : null;
+
+const supabaseAuthUrl = SUPABASE_URL || DEFAULT_PUBLIC_SUPABASE_URL;
+const supabaseAuthKey = SUPABASE_ANON_KEY || DEFAULT_PUBLIC_SUPABASE_ANON_KEY;
+
+const supabaseAuthClient: SupabaseClient | null =
+  supabaseAdmin ||
+  (supabaseAuthUrl && supabaseAuthKey
+    ? createClient(supabaseAuthUrl, supabaseAuthKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      })
+    : null);
 
 type SupabaseStatus = 'connected' | 'needs_migration' | 'local';
 let cachedSupabaseStatus: { value: SupabaseStatus; checkedAt: number } | null = null;
@@ -99,11 +149,7 @@ async function canUseSupabase(): Promise<boolean> {
   }
 }
 
-const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
-const activeSessions = new Map<string, number>();
-
 interface LocalDatabase {
-  adminPasswordHash: string | null;
   categories: Category[];
   add_ons: AddOn[];
   products: Product[];
@@ -154,7 +200,6 @@ const DEFAULT_CAT_FOOD = '11111111-1111-4111-8111-111111111104';
 function createInitialDb(): LocalDatabase {
   const now = Date.now();
   return {
-    adminPasswordHash: null,
     categories: [
       { id: DEFAULT_CAT_ALL, name_en: 'All', name_kh: 'ទាំងអស់', slug: 'all', icon: 'grid', sort_order: 0 },
       { id: DEFAULT_CAT_DRINK, name_en: 'Drink', name_kh: 'ភេសជ្ជៈ', slug: 'drink', icon: 'cup', sort_order: 1 },
@@ -433,64 +478,36 @@ function writeLocalDb(db: LocalDatabase) {
   fs.writeFileSync(STORE_PATH, JSON.stringify(db, null, 2), 'utf-8');
 }
 
-function hashPassword(password: string): string {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
-  return `${salt}:${derived}`;
-}
-
-function verifyPasswordHash(password: string, stored: string): boolean {
-  const parts = stored.split(':');
-  if (parts.length !== 2) return false;
-  const [salt, expectedHex] = parts;
-  const derived = crypto.scryptSync(password, salt, 64);
-  const expected = Buffer.from(expectedHex, 'hex');
-  if (derived.length !== expected.length) return false;
-  return crypto.timingSafeEqual(derived, expected);
-}
-
-function verifyEnvPasscode(password: string, expectedPasscode: string): boolean {
-  const a = Buffer.from(password, 'utf-8');
-  const b = Buffer.from(expectedPasscode, 'utf-8');
-  const maxLen = Math.max(a.length, b.length, 1);
-  const paddedA = Buffer.alloc(maxLen);
-  const paddedB = Buffer.alloc(maxLen);
-  a.copy(paddedA);
-  b.copy(paddedB);
-  const eq = crypto.timingSafeEqual(paddedA, paddedB);
-  return eq && a.length === b.length;
-}
-
-function issueSessionToken(): string {
-  const token = crypto.randomBytes(32).toString('hex');
-  activeSessions.set(token, Date.now() + SESSION_TTL_MS);
-  return token;
-}
-
-function isTokenValid(token: string | undefined): boolean {
-  if (!token) return false;
-  const expiry = activeSessions.get(token);
-  if (!expiry) return false;
-  if (Date.now() > expiry) {
-    activeSessions.delete(token);
-    return false;
-  }
-  return true;
-}
-
 function extractBearer(req: Request): string | undefined {
   const auth = req.headers.authorization;
   if (!auth || !auth.startsWith('Bearer ')) return undefined;
   return auth.slice(7).trim();
 }
 
-function requireAdmin(req: Request, res: Response, next: NextFunction) {
+async function requireAdmin(req: Request, res: Response, next: NextFunction) {
   const token = extractBearer(req);
-  if (!isTokenValid(token)) {
+  if (!token) {
     res.status(401).json({ error: 'Admin sign-in required.' });
     return;
   }
-  next();
+  if (!supabaseAuthClient) {
+    res.status(503).json({
+      error: 'Supabase Authentication is not configured on the server.',
+    });
+    return;
+  }
+  try {
+    const { data, error } = await supabaseAuthClient.auth.getUser(token);
+    if (error || !data?.user) {
+      res.status(401).json({ error: 'Invalid or expired admin session.' });
+      return;
+    }
+    res.locals.adminUser = data.user;
+    next();
+  } catch (err) {
+    console.error('Auth verification error:', formatError(err));
+    res.status(401).json({ error: 'Unable to verify admin session.' });
+  }
 }
 
 // Validation schemas
@@ -709,73 +726,6 @@ async function startServer() {
   const app = express();
   app.use(express.json({ limit: '8mb' }));
   app.use('/uploads', express.static(UPLOADS_DIR));
-
-  // ---------- Auth Routes ----------
-  app.get('/api/auth/status', (req, res) => {
-    const envPasscode = process.env.ADMIN_PASSCODE?.trim() || '';
-    const db = readLocalDb();
-    const token = extractBearer(req);
-    res.json({
-      authenticated: isTokenValid(token),
-      setupRequired: !envPasscode && !db.adminPasswordHash,
-      envControlled: Boolean(envPasscode),
-    });
-  });
-
-  app.post('/api/auth/setup', (req, res) => {
-    const envPasscode = process.env.ADMIN_PASSCODE?.trim() || '';
-    if (envPasscode) {
-      res.status(409).json({ error: 'Admin passcode is managed via environment secrets.' });
-      return;
-    }
-    const db = readLocalDb();
-    if (db.adminPasswordHash) {
-      res.status(409).json({ error: 'Admin password is already configured. Please sign in.' });
-      return;
-    }
-    const parsed = z.object({ password: z.string().min(6).max(128) }).safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ error: 'Password must be at least 6 characters.' });
-      return;
-    }
-    db.adminPasswordHash = hashPassword(parsed.data.password);
-    writeLocalDb(db);
-    const token = issueSessionToken();
-    res.status(201).json({ token });
-  });
-
-  app.post('/api/auth/login', (req, res) => {
-    const parsed = z.object({ password: z.string().min(1).max(128) }).safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ error: 'Please enter your admin password.' });
-      return;
-    }
-    const envPasscode = process.env.ADMIN_PASSCODE?.trim() || '';
-    if (envPasscode) {
-      if (!verifyEnvPasscode(parsed.data.password, envPasscode)) {
-        res.status(401).json({ error: 'Incorrect admin password.' });
-        return;
-      }
-      res.json({ token: issueSessionToken() });
-      return;
-    }
-    const db = readLocalDb();
-    if (!db.adminPasswordHash) {
-      res.status(409).json({ error: 'Admin password has not been set up yet.' });
-      return;
-    }
-    if (!verifyPasswordHash(parsed.data.password, db.adminPasswordHash)) {
-      res.status(401).json({ error: 'Incorrect admin password.' });
-      return;
-    }
-    res.json({ token: issueSessionToken() });
-  });
-
-  app.post('/api/auth/logout', (req, res) => {
-    const token = extractBearer(req);
-    if (token) activeSessions.delete(token);
-    res.json({ ok: true });
-  });
 
   // ---------- Public Storefront Routes ----------
   app.get('/api/storefront', async (_req, res) => {
@@ -1632,9 +1582,35 @@ async function startServer() {
   // Mount Vite in dev or static dist in production
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: false,
+        ws: false,
+      },
       appType: 'spa',
     });
+
+    // Vite 8's /@vite/client unconditionally invokes transport.connect() even
+    // when server.hmr and server.ws are false, causing a failing WebSocket
+    // connection and unhandled rejection behind proxied preview hosts.
+    app.get('/@vite/client', async (_req, res, next) => {
+      try {
+        const transformed = await vite.transformRequest('/@vite/client');
+        if (!transformed) {
+          next();
+          return;
+        }
+        const patched = transformed.code.replace(
+          'transport.connect(createHMRHandler(handleMessage));',
+          '/* HMR WebSocket disabled in Express middleware mode */'
+        );
+        res.setHeader('Cache-Control', 'no-cache');
+        res.type('application/javascript').send(patched);
+      } catch (err) {
+        next(err);
+      }
+    });
+
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');

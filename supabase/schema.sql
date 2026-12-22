@@ -106,6 +106,12 @@ alter table public.site_settings add column if not exists location_text_kh text 
 -- ============================================================
 -- 2. ROW LEVEL SECURITY (RLS) & POLICIES
 -- ============================================================
+-- Public (anon): SELECT categories, products (published), add_ons (active),
+--                banners (active), site_settings; INSERT orders only.
+-- Authenticated (admin): FULL access (SELECT, INSERT, UPDATE, DELETE)
+--                        across all tables and storage objects.
+-- Create your admin account in Supabase Dashboard -> Authentication -> Users.
+
 alter table public.categories enable row level security;
 alter table public.products enable row level security;
 alter table public.add_ons enable row level security;
@@ -113,86 +119,91 @@ alter table public.orders enable row level security;
 alter table public.banners enable row level security;
 alter table public.site_settings enable row level security;
 
--- Public storefront read access
+-- Clean up any legacy policies before applying tightened rules
 drop policy if exists "Public can read categories" on public.categories;
+drop policy if exists "Public can read active add_ons" on public.add_ons;
+drop policy if exists "Public can read published products" on public.products;
+drop policy if exists "Public can read active banners" on public.banners;
+drop policy if exists "Public can read site settings" on public.site_settings;
+drop policy if exists "Public can create orders" on public.orders;
+drop policy if exists "Admin manages categories" on public.categories;
+drop policy if exists "Admin manages products" on public.products;
+drop policy if exists "Admin manages add_ons" on public.add_ons;
+drop policy if exists "Admin manages orders" on public.orders;
+drop policy if exists "Admin reads orders" on public.orders;
+drop policy if exists "Admin updates orders" on public.orders;
+drop policy if exists "Admin deletes orders" on public.orders;
+drop policy if exists "Admin manages banners" on public.banners;
+drop policy if exists "Admin manages site settings" on public.site_settings;
+
+-- Public (anon) read-only catalog & settings policies
 create policy "Public can read categories"
   on public.categories for select
+  to anon
   using (true);
 
-drop policy if exists "Public can read active add_ons" on public.add_ons;
-create policy "Public can read active add_ons"
-  on public.add_ons for select
-  using (is_active = true or auth.role() = 'authenticated');
-
-drop policy if exists "Public can read published products" on public.products;
 create policy "Public can read published products"
   on public.products for select
-  using (is_published = true or auth.role() = 'authenticated');
+  to anon
+  using (is_published = true);
 
-drop policy if exists "Public can read active banners" on public.banners;
+create policy "Public can read active add_ons"
+  on public.add_ons for select
+  to anon
+  using (is_active = true);
+
 create policy "Public can read active banners"
   on public.banners for select
-  using (is_active = true or auth.role() = 'authenticated');
+  to anon
+  using (is_active = true);
 
-drop policy if exists "Public can read site settings" on public.site_settings;
 create policy "Public can read site settings"
   on public.site_settings for select
+  to anon
   using (true);
 
--- Public customer order submission
-drop policy if exists "Public can create orders" on public.orders;
+-- Public (anon) order submission only (no SELECT / UPDATE / DELETE on orders)
 create policy "Public can create orders"
   on public.orders for insert
+  to anon
   with check (true);
 
--- Authenticated admin full CRUD policies
--- (Note: this app's Express backend uses SUPABASE_SERVICE_ROLE_KEY on the server,
---  which bypasses RLS safely after verifying the admin session token.)
-drop policy if exists "Admin manages categories" on public.categories;
+-- Authenticated admin full CRUD policies across all tables
 create policy "Admin manages categories"
   on public.categories for all
-  using (auth.role() = 'authenticated')
-  with check (auth.role() = 'authenticated');
+  to authenticated
+  using (true)
+  with check (true);
 
-drop policy if exists "Admin manages products" on public.products;
 create policy "Admin manages products"
   on public.products for all
-  using (auth.role() = 'authenticated')
-  with check (auth.role() = 'authenticated');
+  to authenticated
+  using (true)
+  with check (true);
 
-drop policy if exists "Admin manages add_ons" on public.add_ons;
 create policy "Admin manages add_ons"
   on public.add_ons for all
-  using (auth.role() = 'authenticated')
-  with check (auth.role() = 'authenticated');
+  to authenticated
+  using (true)
+  with check (true);
 
-drop policy if exists "Admin reads orders" on public.orders;
-create policy "Admin reads orders"
-  on public.orders for select
-  using (auth.role() = 'authenticated');
+create policy "Admin manages orders"
+  on public.orders for all
+  to authenticated
+  using (true)
+  with check (true);
 
-drop policy if exists "Admin updates orders" on public.orders;
-create policy "Admin updates orders"
-  on public.orders for update
-  using (auth.role() = 'authenticated')
-  with check (auth.role() = 'authenticated');
-
-drop policy if exists "Admin deletes orders" on public.orders;
-create policy "Admin deletes orders"
-  on public.orders for delete
-  using (auth.role() = 'authenticated');
-
-drop policy if exists "Admin manages banners" on public.banners;
 create policy "Admin manages banners"
   on public.banners for all
-  using (auth.role() = 'authenticated')
-  with check (auth.role() = 'authenticated');
+  to authenticated
+  using (true)
+  with check (true);
 
-drop policy if exists "Admin manages site settings" on public.site_settings;
 create policy "Admin manages site settings"
   on public.site_settings for all
-  using (auth.role() = 'authenticated')
-  with check (auth.role() = 'authenticated');
+  to authenticated
+  using (true)
+  with check (true);
 
 -- ============================================================
 -- 3. SEED DATA (idempotent)
@@ -336,22 +347,19 @@ on conflict (id) do update set public = true;
 drop policy if exists "Public read coffee-assets" on storage.objects;
 create policy "Public read coffee-assets"
   on storage.objects for select
+  to anon, authenticated
   using (bucket_id = 'coffee-assets');
 
 drop policy if exists "Authenticated upload coffee-assets" on storage.objects;
-create policy "Authenticated upload coffee-assets"
-  on storage.objects for insert
-  with check (bucket_id = 'coffee-assets' and auth.role() = 'authenticated');
-
 drop policy if exists "Authenticated update coffee-assets" on storage.objects;
-create policy "Authenticated update coffee-assets"
-  on storage.objects for update
-  using (bucket_id = 'coffee-assets' and auth.role() = 'authenticated');
-
 drop policy if exists "Authenticated delete coffee-assets" on storage.objects;
-create policy "Authenticated delete coffee-assets"
-  on storage.objects for delete
-  using (bucket_id = 'coffee-assets' and auth.role() = 'authenticated');
+drop policy if exists "Authenticated manage coffee-assets" on storage.objects;
+
+create policy "Authenticated manage coffee-assets"
+  on storage.objects for all
+  to authenticated
+  using (bucket_id = 'coffee-assets')
+  with check (bucket_id = 'coffee-assets');
 
 -- Refresh PostgREST schema cache immediately
 notify pgrst, 'reload schema';

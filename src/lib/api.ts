@@ -1,6 +1,5 @@
 import type {
   AddOn,
-  AuthStatusResponse,
   Banner,
   Category,
   DashboardSummary,
@@ -10,8 +9,9 @@ import type {
   SiteSettings,
   StorefrontData,
 } from '../types';
+import { supabase } from './supabase';
 
-// Keep admin session token strictly in memory (never in localStorage/sessionStorage)
+// Mirror the active Supabase access token in memory for fast Bearer header attachment
 let adminToken: string | null = null;
 
 export function setAdminToken(token: string | null) {
@@ -20,6 +20,15 @@ export function setAdminToken(token: string | null) {
 
 export function getAdminToken(): string | null {
   return adminToken;
+}
+
+async function resolveAccessToken(): Promise<string | null> {
+  if (adminToken) return adminToken;
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token ?? null;
+  adminToken = token;
+  return token;
 }
 
 async function request<T>(
@@ -32,8 +41,11 @@ async function request<T>(
     ...((options.headers as Record<string, string>) || {}),
   };
 
-  if (requireAuth && adminToken) {
-    headers.Authorization = `Bearer ${adminToken}`;
+  if (requireAuth) {
+    const token = await resolveAccessToken();
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
   }
 
   const res = await fetch(url, {
@@ -73,33 +85,6 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     });
-  },
-
-  // Admin Auth
-  getAuthStatus(): Promise<AuthStatusResponse> {
-    return request<AuthStatusResponse>('/api/auth/status', {}, true);
-  },
-
-  setupAdminPassword(password: string): Promise<{ token: string }> {
-    return request<{ token: string }>('/api/auth/setup', {
-      method: 'POST',
-      body: JSON.stringify({ password }),
-    });
-  },
-
-  loginAdmin(password: string): Promise<{ token: string }> {
-    return request<{ token: string }>('/api/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ password }),
-    });
-  },
-
-  logoutAdmin(): Promise<{ ok: boolean }> {
-    return request<{ ok: boolean }>(
-      '/api/auth/logout',
-      { method: 'POST' },
-      true
-    );
   },
 
   // Admin Dashboard & CMS

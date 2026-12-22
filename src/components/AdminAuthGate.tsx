@@ -1,23 +1,30 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Lock } from 'lucide-react';
-import { api, setAdminToken } from '../lib/api';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+} from 'lucide-react';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { setAdminToken } from '../lib/api';
 import { useLanguage } from '../contexts/LanguageContext';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
 interface AdminAuthGateProps {
-  setupRequired: boolean;
-  onAuthenticated: () => void;
+  onAuthenticated: (email: string | null) => void;
   onBackToStore: () => void;
 }
 
 export const AdminAuthGate: React.FC<AdminAuthGateProps> = ({
-  setupRequired,
   onAuthenticated,
   onBackToStore,
 }) => {
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -25,37 +32,34 @@ export const AdminAuthGate: React.FC<AdminAuthGateProps> = ({
     e.preventDefault();
     setError(null);
 
-    if (setupRequired) {
-      if (password.length < 6) {
-        setError(
-          lang === 'km'
-            ? 'សូមជ្រើសរើសពាក្យសម្ងាត់យ៉ាងតិច 6 តួអក្សរ។'
-            : 'Please choose a password with at least 6 characters.'
-        );
-        return;
-      }
-      if (password !== confirmPassword) {
-        setError(
-          lang === 'km' ? 'ពាក្យសម្ងាត់មិនត្រូវគ្នាទេ។' : 'Passwords do not match.'
-        );
-        return;
-      }
+    if (!isSupabaseConfigured || !supabase) {
+      setError(t.authNotConfigured);
+      return;
+    }
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
+      setError(t.authInvalidCredentials);
+      return;
     }
 
     setSubmitting(true);
     try {
-      const res = setupRequired
-        ? await api.setupAdminPassword(password)
-        : await api.loginAdmin(password);
-      setAdminToken(res.token);
-      onAuthenticated();
+      const { data, error: authError } = await supabase.auth.signInWithPassword({
+        email: trimmedEmail,
+        password,
+      });
+
+      if (authError || !data.session) {
+        setError(authError?.message || t.authInvalidCredentials);
+        return;
+      }
+
+      setAdminToken(data.session.access_token);
+      onAuthenticated(data.user?.email ?? trimmedEmail);
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : lang === 'km'
-            ? 'ការចូលប្រើបានបរាជ័យ។'
-            : 'Sign-in failed.'
+        err instanceof Error ? err.message : t.authInvalidCredentials
       );
     } finally {
       setSubmitting(false);
@@ -74,82 +78,111 @@ export const AdminAuthGate: React.FC<AdminAuthGateProps> = ({
               <p className="text-sm font-bold text-[#171717] truncate">
                 {t.adminBrand}
               </p>
-              <p className="text-xs text-[#737373]">
-                {setupRequired ? t.authFirstTime : t.authSignInPrompt}
-              </p>
+              <p className="text-xs text-[#737373]">{t.authSignInPrompt}</p>
             </div>
           </div>
           <LanguageSwitcher variant="light" />
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-[#525252] bg-[#F7F7F7] border border-[#ECECEC] rounded-lg px-3 py-2.5 mb-5">
-          <Lock className="w-3.5 h-3.5 text-[#737373] shrink-0" />
-          <span>{setupRequired ? t.authSetupDesc : t.authLoginDesc}</span>
+        <div className="flex items-start gap-2 text-xs text-[#525252] bg-[#F7F7F7] border border-[#ECECEC] rounded-lg px-3 py-2.5 mb-5">
+          <Lock className="w-3.5 h-3.5 text-[#737373] shrink-0 mt-0.5" />
+          <span>{t.authLoginDesc}</span>
         </div>
+
+        {!isSupabaseConfigured && (
+          <div
+            role="alert"
+            className="mb-5 flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs text-amber-800"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+            <span>{t.authNotConfigured}</span>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-[#262626] mb-1.5">
-              {setupRequired ? t.authNewPassword : t.authPassword}
+            <label
+              htmlFor="admin-email"
+              className="block text-xs font-semibold text-[#262626] mb-1.5"
+            >
+              {t.authEmail}
             </label>
             <input
-              type="password"
+              id="admin-email"
+              type="email"
               required
               autoFocus
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={
-                setupRequired
-                  ? lang === 'km'
-                    ? 'យ៉ាងតិច 6 តួអក្សរ'
-                    : 'Minimum 6 characters'
-                  : lang === 'km'
-                    ? 'បញ្ចូលពាក្យសម្ងាត់'
-                    : 'Enter password'
-              }
-              className="w-full h-10 px-3 rounded-lg border border-[#E5E5E5] text-sm text-[#171717] focus:outline-none focus:border-[#DC2626] focus:ring-1 focus:ring-[#DC2626]"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={t.authEmailPlaceholder}
+              className="w-full h-10 px-3 rounded-lg border border-[#E5E5E5] text-sm text-[#171717] placeholder:text-[#A3A3A3] focus:outline-none focus:border-[#DC2626] focus:ring-1 focus:ring-[#DC2626]"
             />
           </div>
 
-          {setupRequired && (
-            <div>
-              <label className="block text-xs font-semibold text-[#262626] mb-1.5">
-                {t.authConfirmPassword}
-              </label>
+          <div>
+            <label
+              htmlFor="admin-password"
+              className="block text-xs font-semibold text-[#262626] mb-1.5"
+            >
+              {t.authPassword}
+            </label>
+            <div className="relative">
               <input
-                type="password"
+                id="admin-password"
+                type={showPassword ? 'text' : 'password'}
                 required
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder={
-                  lang === 'km' ? 'បញ្ចូលពាក្យសម្ងាត់ម្តងទៀត' : 'Re-enter password'
-                }
-                className="w-full h-10 px-3 rounded-lg border border-[#E5E5E5] text-sm text-[#171717] focus:outline-none focus:border-[#DC2626] focus:ring-1 focus:ring-[#DC2626]"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={t.authPasswordPlaceholder}
+                className="w-full h-10 pl-3 pr-10 rounded-lg border border-[#E5E5E5] text-sm text-[#171717] placeholder:text-[#A3A3A3] focus:outline-none focus:border-[#DC2626] focus:ring-1 focus:ring-[#DC2626]"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? t.authHidePassword : t.authShowPassword}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#737373] hover:text-[#171717] transition-colors cursor-pointer"
+              >
+                {showPassword ? (
+                  <EyeOff className="w-4 h-4" />
+                ) : (
+                  <Eye className="w-4 h-4" />
+                )}
+              </button>
             </div>
-          )}
+          </div>
 
           {error && (
-            <p className="text-xs font-medium text-[#DC2626]">{error}</p>
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-medium text-[#DC2626]"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{error}</span>
+            </div>
           )}
 
           <button
             type="submit"
-            disabled={submitting}
-            className="w-full h-10 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
+            disabled={submitting || !isSupabaseConfigured}
+            className="w-full h-10 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
-            {submitting
-              ? t.adminSaving
-              : setupRequired
-                ? t.authSetPasswordBtn
-                : t.authSignInBtn}
+            {submitting ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>{t.authSigningIn}</span>
+              </>
+            ) : (
+              t.authSignInBtn
+            )}
           </button>
         </form>
 
         <button
           type="button"
           onClick={onBackToStore}
-          className="mt-5 w-full flex items-center justify-center gap-1.5 text-xs font-medium text-[#525252] hover:text-[#171717] transition-colors"
+          className="mt-5 w-full flex items-center justify-center gap-1.5 text-xs font-medium text-[#525252] hover:text-[#171717] transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           {t.authBackToStore}

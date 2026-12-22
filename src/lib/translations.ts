@@ -192,15 +192,19 @@ export interface Translations {
   downloadSql: string;
 
   // Auth Gate
-  authFirstTime: string;
   authSignInPrompt: string;
-  authSetupDesc: string;
   authLoginDesc: string;
-  authNewPassword: string;
+  authEmail: string;
+  authEmailPlaceholder: string;
   authPassword: string;
-  authConfirmPassword: string;
-  authSetPasswordBtn: string;
+  authPasswordPlaceholder: string;
+  authShowPassword: string;
+  authHidePassword: string;
   authSignInBtn: string;
+  authSigningIn: string;
+  authInvalidCredentials: string;
+  authNotConfigured: string;
+  authSignedInAs: string;
   authBackToStore: string;
 }
 
@@ -381,15 +385,20 @@ export const translations: Record<Language, Translations> = {
     copied: 'Copied',
     downloadSql: 'Download .sql',
 
-    authFirstTime: 'First-time setup',
     authSignInPrompt: 'Sign in to manage your store',
-    authSetupDesc: 'Create your admin password to unlock menu, orders, and store settings.',
-    authLoginDesc: 'Enter your admin password to access the dashboard.',
-    authNewPassword: 'New Admin Password',
-    authPassword: 'Admin Password',
-    authConfirmPassword: 'Confirm Password',
-    authSetPasswordBtn: 'Set Password & Continue',
+    authLoginDesc: 'Sign in with your Supabase admin email and password to access the dashboard.',
+    authEmail: 'Email',
+    authEmailPlaceholder: 'admin@crossingcoffee.com',
+    authPassword: 'Password',
+    authPasswordPlaceholder: 'Enter your password',
+    authShowPassword: 'Show password',
+    authHidePassword: 'Hide password',
     authSignInBtn: 'Sign In',
+    authSigningIn: 'Signing in...',
+    authInvalidCredentials: 'Invalid email or password. Please try again.',
+    authNotConfigured:
+      'Supabase Authentication is not configured yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your project Secrets to sign in.',
+    authSignedInAs: 'Signed in as',
     authBackToStore: 'Back to Storefront',
   },
   km: {
@@ -568,15 +577,20 @@ export const translations: Record<Language, Translations> = {
     copied: 'បានចម្លង',
     downloadSql: 'ទាញយក .sql',
 
-    authFirstTime: 'ការកំណត់ដំបូង',
     authSignInPrompt: 'ចូលប្រើដើម្បីគ្រប់គ្រងហាងរបស់អ្នក',
-    authSetupDesc: 'បង្កើតពាក្យសម្ងាត់អ្នកគ្រប់គ្រងដើម្បីប្រើប្រាស់ម៉ឺនុយ ការកម្ម៉ង់ និងការកំណត់។',
-    authLoginDesc: 'បញ្ចូលពាក្យសម្ងាត់អ្នកគ្រប់គ្រងដើម្បីចូលផ្ទាំងគ្រប់គ្រង។',
-    authNewPassword: 'ពាក្យសម្ងាត់ថ្មី',
-    authPassword: 'ពាក្យសម្ងាត់អ្នកគ្រប់គ្រង',
-    authConfirmPassword: 'បញ្ជាក់ពាក្យសម្ងាត់',
-    authSetPasswordBtn: 'រក្សាទុក និងបន្ត',
+    authLoginDesc: 'ចូលប្រើដោយប្រើអ៊ីមែល និងពាក្យសម្ងាត់អ្នកគ្រប់គ្រង Supabase របស់អ្នក។',
+    authEmail: 'អ៊ីមែល',
+    authEmailPlaceholder: 'admin@crossingcoffee.com',
+    authPassword: 'ពាក្យសម្ងាត់',
+    authPasswordPlaceholder: 'បញ្ចូលពាក្យសម្ងាត់របស់អ្នក',
+    authShowPassword: 'បង្ហាញពាក្យសម្ងាត់',
+    authHidePassword: 'លាក់ពាក្យសម្ងាត់',
     authSignInBtn: 'ចូលប្រើ',
+    authSigningIn: 'កំពុងចូលប្រើ...',
+    authInvalidCredentials: 'អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវទេ។ សូមព្យាយាមម្តងទៀត។',
+    authNotConfigured:
+      'មិនទាន់បានកំណត់ Supabase Authentication នៅឡើយទេ។ សូមបន្ថែម VITE_SUPABASE_URL និង VITE_SUPABASE_ANON_KEY នៅក្នុង Secrets ដើម្បីចូលប្រើ។',
+    authSignedInAs: 'បានចូលជា',
     authBackToStore: 'ត្រឡប់ទៅហាង',
   },
 };

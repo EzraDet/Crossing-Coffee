@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import type { AddOn, Banner, Category, Product, SiteSettings } from './types';
-import { api } from './lib/api';
+import { api, setAdminToken } from './lib/api';
+import { supabase } from './lib/supabase';
 import { useLanguage } from './contexts/LanguageContext';
 import { Storefront } from './components/Storefront';
 import { AdminAuthGate } from './components/AdminAuthGate';
@@ -65,7 +66,7 @@ export default function App() {
 
   const [authChecked, setAuthChecked] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
-  const [setupRequired, setSetupRequired] = useState(false);
+  const [adminEmail, setAdminEmail] = useState<string | null>(null);
 
   const navigate = useCallback((path: string) => {
     window.history.pushState({}, '', path);
@@ -95,27 +96,54 @@ export default function App() {
     }
   }, []);
 
-  const checkAuth = useCallback(async () => {
-    try {
-      const status = await api.getAuthStatus();
-      setAuthenticated(status.authenticated);
-      setSetupRequired(status.setupRequired);
-    } catch {
-      setAuthenticated(false);
-    } finally {
-      setAuthChecked(true);
-    }
-  }, []);
-
   useEffect(() => {
     loadStorefront();
   }, [loadStorefront]);
 
   useEffect(() => {
-    if (route.isAdmin) {
-      checkAuth();
+    if (!supabase) {
+      setAdminToken(null);
+      setAuthenticated(false);
+      setAdminEmail(null);
+      setAuthChecked(true);
+      return;
     }
-  }, [route.isAdmin, checkAuth]);
+
+    let mounted = true;
+
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!mounted) return;
+        const session = data.session;
+        setAdminToken(session?.access_token ?? null);
+        setAuthenticated(Boolean(session));
+        setAdminEmail(session?.user?.email ?? null);
+      })
+      .catch(() => {
+        if (!mounted) return;
+        setAdminToken(null);
+        setAuthenticated(false);
+        setAdminEmail(null);
+      })
+      .finally(() => {
+        if (mounted) setAuthChecked(true);
+      });
+
+    const { data: subscriptionData } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        setAdminToken(session?.access_token ?? null);
+        setAuthenticated(Boolean(session));
+        setAdminEmail(session?.user?.email ?? null);
+        setAuthChecked(true);
+      }
+    );
+
+    return () => {
+      mounted = false;
+      subscriptionData.subscription.unsubscribe();
+    };
+  }, []);
 
   if (route.isAdmin) {
     if (!authChecked) {
@@ -129,10 +157,9 @@ export default function App() {
     if (!authenticated) {
       return (
         <AdminAuthGate
-          setupRequired={setupRequired}
-          onAuthenticated={() => {
+          onAuthenticated={(email) => {
             setAuthenticated(true);
-            setSetupRequired(false);
+            setAdminEmail(email);
           }}
           onBackToStore={() => navigate('/')}
         />
@@ -142,11 +169,14 @@ export default function App() {
     return (
       <AdminDashboard
         initialTab={route.tab}
+        adminEmail={adminEmail}
         onTabChange={(tab) => navigate(`/admin/${tab}`)}
         onViewStorefront={() => navigate('/')}
         onSignedOut={() => {
+          setAdminToken(null);
           setAuthenticated(false);
-          checkAuth();
+          setAdminEmail(null);
+          navigate('/');
         }}
         onDataMutated={loadStorefront}
       />

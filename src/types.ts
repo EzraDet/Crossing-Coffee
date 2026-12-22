@@ -111,10 +111,4 @@ export interface DashboardSummary {
   supabaseStatus?: 'connected' | 'needs_migration' | 'local';
 }
 
-export interface AuthStatusResponse {
-  authenticated: boolean;
-  setupRequired: boolean;
-  envControlled: boolean;
-}
-
 export const SUGAR_LEVELS = ['0%', '20%', '30%', '40%', '50%', '60%', '70%', '100%'] as const;

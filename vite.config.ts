@@ -2,10 +2,26 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, loadEnv} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({mode}) => {
+  const fileEnv = loadEnv(mode, process.cwd(), '');
+  const getPublicEnv = (key: string): string =>
+    (process.env[key] || fileEnv[key] || '').trim();
+
   return {
+    envPrefix: ['VITE_', 'NEXT_PUBLIC_'],
+    define: {
+      'process.env.SUPABASE_URL': JSON.stringify(getPublicEnv('SUPABASE_URL')),
+      'process.env.VITE_SUPABASE_URL': JSON.stringify(getPublicEnv('VITE_SUPABASE_URL')),
+      'process.env.NEXT_PUBLIC_SUPABASE_URL': JSON.stringify(getPublicEnv('NEXT_PUBLIC_SUPABASE_URL')),
+      'process.env.SUPABASE_ANON_KEY': JSON.stringify(getPublicEnv('SUPABASE_ANON_KEY')),
+      'process.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(getPublicEnv('VITE_SUPABASE_ANON_KEY')),
+      'process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY': JSON.stringify(getPublicEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY')),
+      'process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(
+        getPublicEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY')
+      ),
+    },
     plugins: [
       react(),
       tailwindcss(),

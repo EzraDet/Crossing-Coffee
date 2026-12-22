@@ -30,6 +30,7 @@ import type {
   SiteSettings,
 } from '../../types';
 import { api, setAdminToken } from '../../lib/api';
+import { supabase } from '../../lib/supabase';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { localizedName } from '../../lib/translations';
 import { LanguageSwitcher } from '../LanguageSwitcher';
@@ -56,6 +57,7 @@ export type AdminTab =
 
 interface AdminDashboardProps {
   initialTab?: AdminTab;
+  adminEmail?: string | null;
   onTabChange?: (tab: AdminTab) => void;
   onViewStorefront: () => void;
   onSignedOut: () => void;
@@ -75,6 +77,7 @@ const NAV_ITEMS: { id: AdminTab; icon: React.ComponentType<{ className?: string 
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   initialTab = 'products',
+  adminEmail = null,
   onTabChange,
   onViewStorefront,
   onSignedOut,
@@ -193,7 +196,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const handleSignOut = async () => {
     try {
-      await api.logoutAdmin();
+      if (supabase) {
+        await supabase.auth.signOut();
+      }
     } catch {
       // ignore sign-out transport errors
     }
@@ -268,6 +273,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
 
         <div className="p-3 border-t border-[#F2F2F2] space-y-1">
+          {adminEmail && (
+            <div className="px-3 py-1.5 text-[11px] text-[#737373] truncate" title={adminEmail}>
+              {adminEmail}
+            </div>
+          )}
           <button
             type="button"
             onClick={onViewStorefront}
