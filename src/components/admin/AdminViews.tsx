@@ -878,10 +878,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onSave }) 
 /* -------------------------------------------------------------------------- */
 /*                               Migration View                               */
 /* -------------------------------------------------------------------------- */
-export const MigrationView: React.FC<{ supabaseConnected: boolean }> = ({
-  supabaseConnected,
-}) => {
+export const MigrationView: React.FC<{
+  supabaseConnected: boolean;
+  supabaseStatus?: 'connected' | 'needs_migration' | 'local';
+}> = ({ supabaseConnected, supabaseStatus }) => {
   const [copied, setCopied] = useState(false);
+
+  const statusMessage =
+    supabaseStatus === 'connected' || (supabaseConnected && !supabaseStatus)
+      ? 'Connected to Supabase via environment variables.'
+      : supabaseStatus === 'needs_migration'
+        ? 'Supabase credentials are connected, but the tables are missing. Run the SQL script below in your Supabase SQL Editor to activate live Supabase storage.'
+        : 'Currently using built-in server datastore. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Secrets to switch to Supabase.';
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(SUPABASE_SQL_MIGRATION);
@@ -906,11 +914,7 @@ export const MigrationView: React.FC<{ supabaseConnected: boolean }> = ({
           <h3 className="text-sm font-bold text-[#171717]">
             Supabase PostgreSQL & Storage Migration
           </h3>
-          <p className="text-xs text-[#737373] mt-0.5">
-            {supabaseConnected
-              ? 'Connected to Supabase via environment variables.'
-              : 'Currently using built-in server datastore. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Secrets to switch to Supabase.'}
-          </p>
+          <p className="text-xs text-[#737373] mt-0.5">{statusMessage}</p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <button

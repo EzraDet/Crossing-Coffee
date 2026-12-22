@@ -91,6 +91,7 @@ export interface DashboardSummary {
   pendingOrders: number;
   recentOrders: Order[];
   supabaseConnected: boolean;
+  supabaseStatus?: 'connected' | 'needs_migration' | 'local';
 }
 
 export interface AuthStatusResponse {

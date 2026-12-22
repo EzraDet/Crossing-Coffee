@@ -34,6 +34,62 @@ const supabaseAdmin: SupabaseClient | null =
       })
     : null;
 
+type SupabaseStatus = 'connected' | 'needs_migration' | 'local';
+let cachedSupabaseStatus: { value: SupabaseStatus; checkedAt: number } | null = null;
+const SUPABASE_STATUS_TTL_MS = 15_000;
+
+function isMissingTableError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const e = error as { code?: string; message?: string };
+  if (e.code === 'PGRST205' || e.code === '42P01') return true;
+  const msg = String(e.message || '').toLowerCase();
+  return msg.includes('could not find the table') || msg.includes('does not exist');
+}
+
+function formatError(err: unknown): string {
+  if (!err) return 'Unknown error';
+  if (err instanceof Error) return err.message;
+  if (typeof err === 'object' && 'message' in err) {
+    const e = err as { code?: string; message?: string };
+    return `${e.code ? `[${e.code}] ` : ''}${e.message || String(err)}`;
+  }
+  return String(err);
+}
+
+async function getSupabaseStatus(): Promise<SupabaseStatus> {
+  if (!supabaseAdmin) return 'local';
+  const now = Date.now();
+  if (cachedSupabaseStatus && now - cachedSupabaseStatus.checkedAt < SUPABASE_STATUS_TTL_MS) {
+    return cachedSupabaseStatus.value;
+  }
+  const { error } = await supabaseAdmin.from('categories').select('id').limit(1);
+  if (error) {
+    if (isMissingTableError(error)) {
+      if (cachedSupabaseStatus?.value !== 'needs_migration') {
+        console.warn(
+          'Supabase connected, but tables are missing (run supabase/schema.sql in Supabase SQL Editor). Falling back to built-in datastore.'
+        );
+      }
+      cachedSupabaseStatus = { value: 'needs_migration', checkedAt: now };
+      return 'needs_migration';
+    }
+    throw error;
+  }
+  cachedSupabaseStatus = { value: 'connected', checkedAt: now };
+  return 'connected';
+}
+
+async function canUseSupabase(): Promise<boolean> {
+  if (!supabaseAdmin) return false;
+  try {
+    return (await getSupabaseStatus()) === 'connected';
+  } catch (err) {
+    console.warn('Supabase readiness check failed, falling back to local datastore:', formatError(err));
+    cachedSupabaseStatus = { value: 'needs_migration', checkedAt: Date.now() };
+    return false;
+  }
+}
+
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
 const activeSessions = new Map<string, number>();
 
@@ -481,31 +537,35 @@ const uploadSchema = z.object({
   dataBase64: z.string().min(10).max(6_000_000),
 });
 
-// Unified repository helpers (Supabase when configured, local JSON store otherwise)
+// Unified repository helpers (Supabase when configured & migrated, local JSON store otherwise)
 async function getCategories(): Promise<Category[]> {
-  if (supabaseAdmin) {
+  if (supabaseAdmin && (await canUseSupabase())) {
     const { data, error } = await supabaseAdmin
       .from('categories')
       .select('*')
       .order('sort_order', { ascending: true });
-    if (error) throw error;
-    return (data || []) as Category[];
+    if (!error) return (data || []) as Category[];
+    if (!isMissingTableError(error)) throw error;
+    cachedSupabaseStatus = { value: 'needs_migration', checkedAt: Date.now() };
   }
   return [...readLocalDb().categories].sort((a, b) => a.sort_order - b.sort_order);
 }
 
 async function getProducts(): Promise<Product[]> {
-  if (supabaseAdmin) {
+  if (supabaseAdmin && (await canUseSupabase())) {
     const { data, error } = await supabaseAdmin
       .from('products')
       .select('*')
       .order('created_at', { ascending: false });
-    if (error) throw error;
-    return (data || []).map((p) => ({
-      ...p,
-      price: Number(p.price),
-      promotion_price: p.promotion_price === null ? null : Number(p.promotion_price),
-    })) as Product[];
+    if (!error) {
+      return (data || []).map((p) => ({
+        ...p,
+        price: Number(p.price),
+        promotion_price: p.promotion_price === null ? null : Number(p.promotion_price),
+      })) as Product[];
+    }
+    if (!isMissingTableError(error)) throw error;
+    cachedSupabaseStatus = { value: 'needs_migration', checkedAt: Date.now() };
   }
   return [...readLocalDb().products].sort(
     (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
@@ -513,25 +573,29 @@ async function getProducts(): Promise<Product[]> {
 }
 
 async function getBanners(): Promise<Banner[]> {
-  if (supabaseAdmin) {
+  if (supabaseAdmin && (await canUseSupabase())) {
     const { data, error } = await supabaseAdmin.from('banners').select('*');
-    if (error) throw error;
-    return (data || []) as Banner[];
+    if (!error) return (data || []) as Banner[];
+    if (!isMissingTableError(error)) throw error;
+    cachedSupabaseStatus = { value: 'needs_migration', checkedAt: Date.now() };
   }
   return readLocalDb().banners;
 }
 
 async function getOrders(): Promise<Order[]> {
-  if (supabaseAdmin) {
+  if (supabaseAdmin && (await canUseSupabase())) {
     const { data, error } = await supabaseAdmin
       .from('orders')
       .select('*')
       .order('created_at', { ascending: false });
-    if (error) throw error;
-    return (data || []).map((o) => ({
-      ...o,
-      total_amount: Number(o.total_amount),
-    })) as Order[];
+    if (!error) {
+      return (data || []).map((o) => ({
+        ...o,
+        total_amount: Number(o.total_amount),
+      })) as Order[];
+    }
+    if (!isMissingTableError(error)) throw error;
+    cachedSupabaseStatus = { value: 'needs_migration', checkedAt: Date.now() };
   }
   return [...readLocalDb().orders].sort(
     (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
@@ -539,14 +603,17 @@ async function getOrders(): Promise<Order[]> {
 }
 
 async function getSettings(): Promise<SiteSettings> {
-  if (supabaseAdmin) {
+  if (supabaseAdmin && (await canUseSupabase())) {
     const { data, error } = await supabaseAdmin
       .from('site_settings')
       .select('*')
       .eq('id', 1)
       .single();
-    if (error && error.code !== 'PGRST116') throw error;
-    if (data) return data as SiteSettings;
+    if (!error && data) return data as SiteSettings;
+    if (error && error.code !== 'PGRST116') {
+      if (!isMissingTableError(error)) throw error;
+      cachedSupabaseStatus = { value: 'needs_migration', checkedAt: Date.now() };
+    }
   }
   return readLocalDb().settings;
 }
@@ -639,7 +706,7 @@ async function startServer() {
       const activeBanner = banners.find((b) => b.is_active) || banners[0] || null;
       res.json({ categories, products: publishedProducts, banner: activeBanner, settings });
     } catch (err) {
-      console.error('Storefront error:', err);
+      console.error('Storefront error:', formatError(err));
       res.status(500).json({ error: 'Failed to load storefront data.' });
     }
   });
@@ -688,7 +755,7 @@ async function startServer() {
         status: 'pending',
       };
 
-      if (supabaseAdmin) {
+      if (supabaseAdmin && (await canUseSupabase())) {
         const { data, error } = await supabaseAdmin
           .from('orders')
           .insert(orderPayload)
@@ -727,16 +794,18 @@ async function startServer() {
         .filter((o) => o.status !== 'cancelled')
         .reduce((sum, o) => sum + Number(o.total_amount || 0), 0);
       const pendingOrders = orders.filter((o) => o.status === 'pending').length;
+      const supabaseStatus = await getSupabaseStatus().catch(() => 'needs_migration' as SupabaseStatus);
       res.json({
         totalOrders: orders.length,
         revenue: Number(revenue.toFixed(2)),
         totalProducts: products.length,
         pendingOrders,
         recentOrders: orders.slice(0, 6),
-        supabaseConnected: Boolean(supabaseAdmin),
+        supabaseConnected: supabaseStatus === 'connected',
+        supabaseStatus,
       });
     } catch (err) {
-      console.error('Dashboard error:', err);
+      console.error('Dashboard error:', formatError(err));
       res.status(500).json({ error: 'Failed to load dashboard overview.' });
     }
   });
@@ -763,7 +832,7 @@ async function startServer() {
         promotion_price:
           parsed.data.promotion_price === undefined ? null : parsed.data.promotion_price,
       };
-      if (supabaseAdmin) {
+      if (supabaseAdmin && (await canUseSupabase())) {
         const { data, error } = await supabaseAdmin
           .from('products')
           .insert(payload)
@@ -800,7 +869,7 @@ async function startServer() {
     }
     const { id } = req.params;
     try {
-      if (supabaseAdmin) {
+      if (supabaseAdmin && (await canUseSupabase())) {
         const { data, error } = await supabaseAdmin
           .from('products')
           .update(parsed.data)
@@ -838,7 +907,7 @@ async function startServer() {
     }
     const { id } = req.params;
     try {
-      if (supabaseAdmin) {
+      if (supabaseAdmin && (await canUseSupabase())) {
         const { data, error } = await supabaseAdmin
           .from('products')
           .update({ is_published: parsed.data.is_published })
@@ -871,7 +940,7 @@ async function startServer() {
   app.delete('/api/admin/products/:id', requireAdmin, async (req, res) => {
     const { id } = req.params;
     try {
-      if (supabaseAdmin) {
+      if (supabaseAdmin && (await canUseSupabase())) {
         const { error } = await supabaseAdmin.from('products').delete().eq('id', id);
         if (error) throw error;
         res.json({ ok: true });
@@ -905,7 +974,7 @@ async function startServer() {
     }
     try {
       const payload = { ...parsed.data, slug: parsed.data.slug.toLowerCase() };
-      if (supabaseAdmin) {
+      if (supabaseAdmin && (await canUseSupabase())) {
         const { data, error } = await supabaseAdmin
           .from('categories')
           .insert(payload)
@@ -941,7 +1010,7 @@ async function startServer() {
       const payload = parsed.data.slug
         ? { ...parsed.data, slug: parsed.data.slug.toLowerCase() }
         : parsed.data;
-      if (supabaseAdmin) {
+      if (supabaseAdmin && (await canUseSupabase())) {
         const { data, error } = await supabaseAdmin
           .from('categories')
           .update(payload)
@@ -970,7 +1039,7 @@ async function startServer() {
   app.delete('/api/admin/categories/:id', requireAdmin, async (req, res) => {
     const { id } = req.params;
     try {
-      if (supabaseAdmin) {
+      if (supabaseAdmin && (await canUseSupabase())) {
         const { error } = await supabaseAdmin.from('categories').delete().eq('id', id);
         if (error) throw error;
         res.json({ ok: true });
@@ -1010,7 +1079,7 @@ async function startServer() {
     const { id } = req.params;
     const status: OrderStatus = parsed.data.status;
     try {
-      if (supabaseAdmin) {
+      if (supabaseAdmin && (await canUseSupabase())) {
         const { data, error } = await supabaseAdmin
           .from('orders')
           .update({ status })
@@ -1039,7 +1108,7 @@ async function startServer() {
   app.delete('/api/admin/orders/:id', requireAdmin, async (req, res) => {
     const { id } = req.params;
     try {
-      if (supabaseAdmin) {
+      if (supabaseAdmin && (await canUseSupabase())) {
         const { error } = await supabaseAdmin.from('orders').delete().eq('id', id);
         if (error) throw error;
         res.json({ ok: true });
@@ -1072,7 +1141,7 @@ async function startServer() {
       return;
     }
     try {
-      if (supabaseAdmin) {
+      if (supabaseAdmin && (await canUseSupabase())) {
         if (parsed.data.is_active) {
           await supabaseAdmin.from('banners').update({ is_active: false }).neq('id', '00000000-0000-0000-0000-000000000000');
         }
@@ -1107,7 +1176,7 @@ async function startServer() {
     }
     const { id } = req.params;
     try {
-      if (supabaseAdmin) {
+      if (supabaseAdmin && (await canUseSupabase())) {
         if (parsed.data.is_active) {
           await supabaseAdmin.from('banners').update({ is_active: false }).neq('id', id);
         }
@@ -1142,7 +1211,7 @@ async function startServer() {
   app.delete('/api/admin/banners/:id', requireAdmin, async (req, res) => {
     const { id } = req.params;
     try {
-      if (supabaseAdmin) {
+      if (supabaseAdmin && (await canUseSupabase())) {
         const { error } = await supabaseAdmin.from('banners').delete().eq('id', id);
         if (error) throw error;
         res.json({ ok: true });
@@ -1175,7 +1244,7 @@ async function startServer() {
       return;
     }
     try {
-      if (supabaseAdmin) {
+      if (supabaseAdmin && (await canUseSupabase())) {
         const { data, error } = await supabaseAdmin
           .from('site_settings')
           .upsert({ id: 1, ...parsed.data })
@@ -1216,7 +1285,7 @@ async function startServer() {
     }
     const safeName = `${crypto.randomUUID()}.${ext}`;
     try {
-      if (supabaseAdmin) {
+      if (supabaseAdmin && (await canUseSupabase())) {
         const { error: uploadError } = await supabaseAdmin.storage
           .from('coffee-assets')
           .upload(safeName, buffer, {

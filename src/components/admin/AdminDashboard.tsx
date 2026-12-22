@@ -745,6 +745,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               {activeTab === 'migration' && (
                 <MigrationView
                   supabaseConnected={Boolean(summary?.supabaseConnected)}
+                  supabaseStatus={summary?.supabaseStatus}
                 />
               )}
             </>

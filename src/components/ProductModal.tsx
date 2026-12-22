@@ -356,7 +356,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       required
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
-                      placeholder="Your Name"
+                      placeholder="Your Name or Your Table Number"
                       className="w-full h-9 px-3 rounded-md border border-[#E4D7C8] bg-white text-xs text-[#1E1815] placeholder:text-[#A4968B] focus:outline-none focus:border-[#D4A373]"
                     />
                     <input
