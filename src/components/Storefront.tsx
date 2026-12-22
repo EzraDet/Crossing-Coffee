@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import type { AddOn, Banner, Category, Product, SiteSettings } from '../types';
 import { DEFAULT_BANNER_FIELDS, safeExternalUrl } from '../lib/api';
@@ -36,9 +36,20 @@ export const Storefront: React.FC<StorefrontProps> = ({
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   const sortedCategories = useMemo(
-    () => [...categories].sort((a, b) => a.sort_order - b.sort_order),
+    () =>
+      categories
+        .filter((c) => c.is_public !== false)
+        .sort((a, b) => a.sort_order - b.sort_order),
     [categories]
   );
+
+  useEffect(() => {
+    if (sortedCategories.length === 0) return;
+    if (!sortedCategories.some((c) => c.slug === activeCategorySlug)) {
+      const hasAll = sortedCategories.some((c) => c.slug === 'all');
+      setActiveCategorySlug(hasAll ? 'all' : sortedCategories[0].slug);
+    }
+  }, [sortedCategories, activeCategorySlug]);
 
   const categoryById = useMemo(() => {
     const map = new Map<string, Category>();
@@ -61,14 +72,14 @@ export const Storefront: React.FC<StorefrontProps> = ({
       return sections;
     }
 
-    const activeCat = categories.find((c) => c.slug === activeCategorySlug);
+    const activeCat = sortedCategories.find((c) => c.slug === activeCategorySlug);
     if (!activeCat) return [];
 
     const matched = products.filter((p) => p.category_id === activeCat.id);
     const label = localizedName(activeCat, lang);
     const title = isKhmer ? label : label.toUpperCase();
     return [{ title, items: matched }];
-  }, [activeCategorySlug, categories, categoryById, products, lang, isKhmer, t]);
+  }, [activeCategorySlug, sortedCategories, categoryById, products, lang, isKhmer, t]);
 
   const scrollToSection = (sectionId: string, label: string) => {
     setActiveNav(label);
@@ -238,7 +249,13 @@ export const Storefront: React.FC<StorefrontProps> = ({
                       : 'bg-transparent text-[#2C221E] hover:bg-[#F7EFE6]'
                   }`}
                 >
-                  <CategoryIcon icon={cat.icon} active={isActive} className="w-10 h-10 sm:w-11 sm:h-11" />
+                  <CategoryIcon
+                    icon={cat.icon}
+                    iconUrl={cat.icon_url}
+                    alt={catLabel}
+                    active={isActive}
+                    className="w-10 h-10 sm:w-11 sm:h-11"
+                  />
                   <span
                     className={`mt-2 text-[11px] font-bold tracking-wider whitespace-nowrap ${
                       isKhmer ? 'font-khmer' : 'uppercase'

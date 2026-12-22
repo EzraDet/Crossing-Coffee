@@ -1,14 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Copy,
   Download,
   Eye,
   EyeOff,
+  Loader2,
   Pencil,
   Plus,
   Receipt,
   Trash2,
+  Upload,
+  X,
 } from 'lucide-react';
 import type {
   AddOn,
@@ -19,9 +22,11 @@ import type {
   OrderStatus,
   SiteSettings,
 } from '../../types';
+import { api } from '../../lib/api';
 import { SUPABASE_SQL_MIGRATION } from '../../lib/sqlMigration';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { localizedName } from '../../lib/translations';
+import { CategoryIcon } from '../CategoryIcon';
 import { ImageUploadField } from './ImageUploadField';
 import { InvoiceModal } from '../InvoiceModal';
 
@@ -47,9 +52,16 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
   const [nameKh, setNameKh] = useState('');
   const [slug, setSlug] = useState('');
   const [icon, setIcon] = useState('coffee');
-  const [sortOrder, setSortOrder] = useState('4');
+  const [iconUrl, setIconUrl] = useState<string | null>(null);
+  const [iconMode, setIconMode] = useState<'preset' | 'custom'>('preset');
+  const [isPublic, setIsPublic] = useState(true);
+  const [sortOrder, setSortOrder] = useState(String(categories.length));
+  const [uploadingIcon, setUploadingIcon] = useState(false);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [tableError, setTableError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const iconFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const resetForm = () => {
     setEditingId(null);
@@ -57,18 +69,82 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
     setNameKh('');
     setSlug('');
     setIcon('coffee');
+    setIconUrl(null);
+    setIconMode('preset');
+    setIsPublic(true);
     setSortOrder(String(categories.length));
     setError(null);
+    if (iconFileInputRef.current) {
+      iconFileInputRef.current.value = '';
+    }
   };
 
   const handleEdit = (cat: Category) => {
+    const existingIconUrl =
+      cat.icon_url && cat.icon_url.trim() ? cat.icon_url.trim() : null;
     setEditingId(cat.id);
     setNameEn(cat.name_en);
     setNameKh(cat.name_kh);
     setSlug(cat.slug);
-    setIcon(cat.icon);
+    setIcon(cat.icon || 'coffee');
+    setIconUrl(existingIconUrl);
+    setIconMode(existingIconUrl ? 'custom' : 'preset');
+    setIsPublic(cat.is_public !== false);
     setSortOrder(String(cat.sort_order));
     setError(null);
+    if (iconFileInputRef.current) {
+      iconFileInputRef.current.value = '';
+    }
+  };
+
+  const handleCustomIconChange = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError(null);
+    setUploadingIcon(true);
+    try {
+      const uploaded = await api.uploadCategoryIcon(file);
+      setIconUrl(uploaded.url);
+      setIconMode('custom');
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Failed to upload custom category icon.'
+      );
+    } finally {
+      setUploadingIcon(false);
+      if (iconFileInputRef.current) {
+        iconFileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleRemoveCustomIcon = () => {
+    setIconUrl(null);
+    setIconMode('preset');
+    if (iconFileInputRef.current) {
+      iconFileInputRef.current.value = '';
+    }
+  };
+
+  const handleQuickToggleStatus = async (cat: Category) => {
+    const currentlyPublic = cat.is_public !== false;
+    setTableError(null);
+    setTogglingId(cat.id);
+    try {
+      await onUpdate(cat.id, { is_public: !currentlyPublic });
+    } catch (err) {
+      setTableError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to update category visibility.'
+      );
+    } finally {
+      setTogglingId(null);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -81,11 +157,13 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
     }
     setSaving(true);
     try {
-      const payload = {
+      const payload: Omit<Category, 'id'> = {
         name_en: nameEn.trim(),
         name_kh: nameKh.trim(),
         slug: cleanedSlug,
         icon,
+        icon_url: iconMode === 'custom' && iconUrl ? iconUrl : null,
+        is_public: isPublic,
         sort_order: Number(sortOrder) || 0,
       };
       if (editingId) {
@@ -101,74 +179,153 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
     }
   };
 
+  const presetIconLabel = (val: string) => {
+    switch (val) {
+      case 'grid':
+        return t.catPresetGrid;
+      case 'cup':
+        return t.catPresetCup;
+      case 'utensils':
+        return t.catPresetUtensils;
+      default:
+        return t.catPresetCoffee;
+    }
+  };
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div className="lg:col-span-2 bg-white border border-[#EAEAEA] rounded-xl overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-[#EFEFEF] text-[11px] font-semibold text-[#737373]">
-                <th className="py-3.5 px-5">{t.colName}</th>
-                <th className="py-3.5 px-4">{t.colSlug}</th>
-                <th className="py-3.5 px-4">{t.colIcon}</th>
-                <th className="py-3.5 px-4 text-right">{t.colOrder}</th>
-                <th className="py-3.5 px-5 text-right">{t.colActions}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#F2F2F2] text-xs">
-              {categories.map((cat) => {
-                const primaryName = localizedName(cat, lang);
-                const secondaryName = lang === 'km' ? cat.name_en : cat.name_kh;
-                return (
-                <tr key={cat.id} className="hover:bg-[#FAFAFA]">
-                  <td className="py-3.5 px-5">
-                    <div className="font-semibold text-[#171717]">{primaryName}</div>
-                    {secondaryName && secondaryName !== primaryName && (
-                      <div className="font-khmer text-[#737373] mt-0.5">{secondaryName}</div>
-                    )}
-                  </td>
-                  <td className="py-3.5 px-4 font-mono text-[#525252]">{cat.slug}</td>
-                  <td className="py-3.5 px-4 text-[#525252] capitalize">{cat.icon}</td>
-                  <td className="py-3.5 px-4 text-right tabular-nums text-[#525252]">
-                    {cat.sort_order}
-                  </td>
-                  <td className="py-3.5 px-5">
-                    <div className="flex items-center justify-end gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => handleEdit(cat)}
-                        aria-label={`Edit ${cat.name_en}`}
-                        className="p-1.5 rounded-md text-[#525252] hover:bg-[#F3F3F3] hover:text-[#171717]"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
-                      {cat.slug !== 'all' && (
+      <div className="lg:col-span-2 space-y-3">
+        {tableError && (
+          <div className="p-3 rounded-xl border border-red-200 bg-red-50 text-xs font-medium text-[#DC2626] flex items-center justify-between gap-2">
+            <span>{tableError}</span>
+            <button
+              type="button"
+              onClick={() => setTableError(null)}
+              aria-label="Dismiss error"
+              className="p-0.5 rounded hover:bg-red-100 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        <div className="bg-white border border-[#EAEAEA] rounded-xl overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[#EFEFEF] text-[11px] font-semibold text-[#737373]">
+                  <th className="py-3.5 px-5">{t.colName}</th>
+                  <th className="py-3.5 px-4">{t.colSlug}</th>
+                  <th className="py-3.5 px-4">{t.colIcon}</th>
+                  <th className="py-3.5 px-4 text-right">{t.colOrder}</th>
+                  <th className="py-3.5 px-4">{t.colStatus}</th>
+                  <th className="py-3.5 px-5 text-right">{t.colActions}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#F2F2F2] text-xs">
+                {categories.map((cat) => {
+                  const primaryName = localizedName(cat, lang);
+                  const secondaryName = lang === 'km' ? cat.name_en : cat.name_kh;
+                  const catIsPublic = cat.is_public !== false;
+                  const isToggling = togglingId === cat.id;
+                  return (
+                    <tr key={cat.id} className="hover:bg-[#FAFAFA]">
+                      <td className="py-3.5 px-5">
+                        <div className="font-semibold text-[#171717]">
+                          {primaryName}
+                        </div>
+                        {secondaryName && secondaryName !== primaryName && (
+                          <div className="font-khmer text-[#737373] mt-0.5">
+                            {secondaryName}
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4 font-mono text-[#525252]">
+                        {cat.slug}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <div className="inline-flex items-center gap-2 text-[#525252]">
+                          <div className="h-7 w-7 rounded-md border border-[#EFEFEF] bg-[#FAFAFA] flex items-center justify-center shrink-0">
+                            <CategoryIcon
+                              icon={cat.icon}
+                              iconUrl={cat.icon_url}
+                              alt={primaryName}
+                              className="w-6 h-6"
+                            />
+                          </div>
+                          {!cat.icon_url && (
+                            <span className="capitalize text-[11px] text-[#737373]">
+                              {cat.icon}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 text-right tabular-nums text-[#525252]">
+                        {cat.sort_order}
+                      </td>
+                      <td className="py-3.5 px-4">
                         <button
                           type="button"
-                          onClick={async () => {
-                            try {
-                              await onDelete(cat.id);
-                            } catch (err) {
-                              setError(
-                                err instanceof Error
-                                  ? err.message
-                                  : 'Unable to delete category.'
-                              );
-                            }
-                          }}
-                          aria-label={`Delete ${cat.name_en}`}
-                          className="p-1.5 rounded-md text-[#737373] hover:bg-red-50 hover:text-[#DC2626]"
+                          disabled={isToggling}
+                          onClick={() => void handleQuickToggleStatus(cat)}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60 ${
+                            catIsPublic
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                              : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                          }`}
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          {isToggling ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : catIsPublic ? (
+                            <Eye className="w-3 h-3" />
+                          ) : (
+                            <EyeOff className="w-3 h-3" />
+                          )}
+                          <span>
+                            {catIsPublic ? t.statusPublic : t.statusPrivate}
+                          </span>
                         </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      </td>
+                      <td className="py-3.5 px-5">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleEdit(cat)}
+                            aria-label={`Edit ${cat.name_en}`}
+                            className="p-1.5 rounded-md text-[#525252] hover:bg-[#F3F3F3] hover:text-[#171717] cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          {cat.slug !== 'all' && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                setTableError(null);
+                                try {
+                                  await onDelete(cat.id);
+                                  if (editingId === cat.id) resetForm();
+                                } catch (err) {
+                                  setTableError(
+                                    err instanceof Error
+                                      ? err.message
+                                      : 'Unable to delete category.'
+                                  );
+                                }
+                              }}
+                              aria-label={`Delete ${cat.name_en}`}
+                              className="p-1.5 rounded-md text-[#737373] hover:bg-red-50 hover:text-[#DC2626] cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -240,20 +397,145 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
           </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-semibold text-[#262626] mb-1">
+        {/* Icon Source Tabs: Preset Icon vs Upload Custom Icon */}
+        <div className="space-y-2.5">
+          <label className="block text-xs font-semibold text-[#262626]">
             {t.colIcon}
           </label>
-          <select
-            value={icon}
-            onChange={(e) => setIcon(e.target.value)}
-            className="w-full h-9 px-3 rounded-lg border border-[#E5E5E5] bg-white text-xs focus:outline-none focus:border-[#DC2626]"
-          >
-            <option value="grid">All Grid</option>
-            <option value="cup">Iced Drink Cup</option>
-            <option value="coffee">Hot Coffee Cup</option>
-            <option value="utensils">Food Plate</option>
-          </select>
+          <div className="grid grid-cols-2 gap-1 p-1 bg-[#F5F5F5] rounded-lg">
+            <button
+              type="button"
+              onClick={() => setIconMode('preset')}
+              className={`py-1.5 px-2 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                iconMode === 'preset'
+                  ? 'bg-white text-[#171717] shadow-xs'
+                  : 'text-[#525252] hover:text-[#171717]'
+              }`}
+            >
+              {t.catIconPresetTab}
+            </button>
+            <button
+              type="button"
+              onClick={() => setIconMode('custom')}
+              className={`py-1.5 px-2 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                iconMode === 'custom'
+                  ? 'bg-white text-[#171717] shadow-xs'
+                  : 'text-[#525252] hover:text-[#171717]'
+              }`}
+            >
+              {t.catIconCustomTab}
+            </button>
+          </div>
+
+          {iconMode === 'preset' ? (
+            <div className="flex items-center gap-2.5">
+              <div className="h-9 w-9 shrink-0 rounded-lg border border-[#EAEAEA] bg-[#FAFAFA] flex items-center justify-center">
+                <CategoryIcon icon={icon} className="w-6 h-6" />
+              </div>
+              <select
+                value={icon}
+                onChange={(e) => setIcon(e.target.value)}
+                aria-label={presetIconLabel(icon)}
+                className="flex-1 h-9 px-3 rounded-lg border border-[#E5E5E5] bg-white text-xs focus:outline-none focus:border-[#DC2626]"
+              >
+                <option value="grid">{t.catPresetGrid}</option>
+                <option value="cup">{t.catPresetCup}</option>
+                <option value="coffee">{t.catPresetCoffee}</option>
+                <option value="utensils">{t.catPresetUtensils}</option>
+              </select>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              <input
+                ref={iconFileInputRef}
+                type="file"
+                accept=".png,.svg,.webp,.jpg,.jpeg,image/png,image/svg+xml,image/webp,image/jpeg"
+                onChange={handleCustomIconChange}
+                className="hidden"
+              />
+
+              {iconUrl ? (
+                <div className="flex items-center gap-3 p-2.5 rounded-lg border border-[#EAEAEA] bg-[#FAFAFA]">
+                  <img
+                    src={iconUrl}
+                    alt="Category icon preview"
+                    referrerPolicy="no-referrer"
+                    className="w-10 h-10 object-contain rounded-md border border-[#E5E5E5] bg-white p-1 shrink-0"
+                  />
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <button
+                      type="button"
+                      disabled={uploadingIcon}
+                      onClick={() => iconFileInputRef.current?.click()}
+                      className="text-[11px] font-semibold text-[#171717] hover:text-[#DC2626] underline-offset-2 hover:underline block cursor-pointer"
+                    >
+                      {uploadingIcon ? t.catUploadingIcon : t.catUploadIconLabel}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRemoveCustomIcon}
+                      className="text-[11px] font-medium text-[#737373] hover:text-[#DC2626] block cursor-pointer"
+                    >
+                      {t.catRemoveCustomIcon}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={uploadingIcon}
+                  onClick={() => iconFileInputRef.current?.click()}
+                  className="w-full py-3.5 px-3 rounded-lg border border-dashed border-[#D4D4D4] bg-[#FAFAFA] hover:border-[#DC2626] hover:bg-[#FEF2F2]/40 transition-colors flex flex-col items-center justify-center gap-1 cursor-pointer disabled:opacity-60"
+                >
+                  {uploadingIcon ? (
+                    <Loader2 className="w-4 h-4 text-[#DC2626] animate-spin" />
+                  ) : (
+                    <Upload className="w-4 h-4 text-[#525252]" />
+                  )}
+                  <span className="text-xs font-semibold text-[#262626]">
+                    {uploadingIcon ? t.catUploadingIcon : t.catUploadIconLabel}
+                  </span>
+                  <span className="text-[10px] text-[#737373]">
+                    {t.catUploadIconHint}
+                  </span>
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Status (Public / Private) Toggle */}
+        <div className="space-y-1.5">
+          <label className="block text-xs font-semibold text-[#262626]">
+            {t.colStatus}
+          </label>
+          <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#F5F5F5] rounded-lg">
+            <button
+              type="button"
+              onClick={() => setIsPublic(true)}
+              className={`h-8 px-2.5 rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                isPublic
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'text-[#525252] hover:text-[#171717]'
+              }`}
+            >
+              <Eye className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{t.statusPublic}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsPublic(false)}
+              className={`h-8 px-2.5 rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                !isPublic
+                  ? 'bg-amber-600 text-white shadow-xs'
+                  : 'text-[#525252] hover:text-[#171717]'
+              }`}
+            >
+              <EyeOff className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{t.statusPrivate}</span>
+            </button>
+          </div>
+          <p className="text-[11px] text-[#737373]">{t.catStatusHint}</p>
         </div>
 
         {error && <p className="text-xs font-medium text-[#DC2626]">{error}</p>}
@@ -261,8 +543,8 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
         <div className="flex items-center gap-2 pt-1">
           <button
             type="submit"
-            disabled={saving}
-            className="flex-1 h-9 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-xs font-semibold transition-colors"
+            disabled={saving || uploadingIcon}
+            className="flex-1 h-9 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-xs font-semibold transition-colors cursor-pointer"
           >
             {saving ? t.adminSaving : editingId ? t.saveCategory : t.addCategory}
           </button>
@@ -270,7 +552,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
             <button
               type="button"
               onClick={resetForm}
-              className="h-9 px-3 rounded-lg border border-[#E5E5E5] text-xs font-medium text-[#525252] hover:bg-[#F5F5F5]"
+              className="h-9 px-3 rounded-lg border border-[#E5E5E5] text-xs font-medium text-[#525252] hover:bg-[#F5F5F5] cursor-pointer"
             >
               {t.adminCancel}
             </button>

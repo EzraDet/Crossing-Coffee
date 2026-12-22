@@ -17,8 +17,13 @@ create table if not exists public.categories (
   name_kh text not null default '',
   slug text not null unique,
   icon text not null default 'coffee',
+  icon_url text,
+  is_public boolean not null default true,
   sort_order integer not null default 0
 );
+
+alter table public.categories add column if not exists icon_url text;
+alter table public.categories add column if not exists is_public boolean not null default true;
 
 -- Products
 create table if not exists public.products (
@@ -225,7 +230,7 @@ drop policy if exists "Admin manages contact messages" on public.contact_message
 create policy "Public can read categories"
   on public.categories for select
   to anon
-  using (true);
+  using (is_public = true);
 
 create policy "Public can read published products"
   on public.products for select

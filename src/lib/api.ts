@@ -152,6 +152,27 @@ function normalizeProduct(row: Record<string, unknown>): Product {
   };
 }
 
+function normalizeCategory(row: Record<string, unknown>): Category {
+  const iconUrl =
+    typeof row.icon_url === 'string' && row.icon_url.trim().length > 0
+      ? row.icon_url.trim()
+      : null;
+  const isPublic =
+    row.is_public === undefined || row.is_public === null
+      ? true
+      : Boolean(row.is_public);
+  return {
+    id: String(row.id),
+    name_en: String(row.name_en || ''),
+    name_kh: String(row.name_kh || ''),
+    slug: String(row.slug || ''),
+    icon: String(row.icon || 'coffee'),
+    icon_url: iconUrl,
+    is_public: isPublic,
+    sort_order: Number(row.sort_order || 0),
+  };
+}
+
 function normalizeAddOn(row: Record<string, unknown>): AddOn {
   return {
     id: String(row.id),
@@ -372,7 +393,9 @@ export const api = {
     throwIfError(bannersRes.error, 'Failed to load banner.');
     throwIfError(settingsRes.error, 'Failed to load site settings.');
 
-    const categories = (categoriesRes.data || []) as Category[];
+    const categories = (categoriesRes.data || [])
+      .map((c) => normalizeCategory(c as Record<string, unknown>))
+      .filter((c) => c.is_public !== false);
     const products = (productsRes.data || []).map((p) =>
       normalizeProduct(p as Record<string, unknown>)
     );
@@ -634,24 +657,50 @@ export const api = {
       .select('*')
       .order('sort_order', { ascending: true });
     throwIfError(error, 'Failed to load categories.');
-    return (data || []) as Category[];
+    return (data || []).map((c) => normalizeCategory(c as Record<string, unknown>));
   },
 
   async createCategory(category: Omit<Category, 'id'>): Promise<Category> {
     const client = requireSupabase();
-    const { data, error } = await client
+    const safeIconUrl =
+      category.icon_url && category.icon_url.trim()
+        ? validateSafeUrl(category.icon_url)
+        : null;
+    const isPublic = category.is_public !== false;
+    const basePayload = {
+      name_en: category.name_en.trim(),
+      name_kh: (category.name_kh || '').trim(),
+      slug: category.slug.trim().toLowerCase(),
+      icon: category.icon || 'coffee',
+      sort_order: Number(category.sort_order || 0),
+    };
+    const fullPayload = {
+      ...basePayload,
+      icon_url: safeIconUrl,
+      is_public: isPublic,
+    };
+
+    let { data, error } = await client
       .from('categories')
-      .insert({
-        name_en: category.name_en.trim(),
-        name_kh: (category.name_kh || '').trim(),
-        slug: category.slug.trim().toLowerCase(),
-        icon: category.icon || 'coffee',
-        sort_order: Number(category.sort_order || 0),
-      })
+      .insert(fullPayload)
       .select('*')
       .single();
+
+    if (error && isMissingColumnError(error)) {
+      if (safeIconUrl || !isPublic) {
+        throw new Error(
+          'Missing icon_url / is_public columns on categories table. Please run the SQL migration script in Supabase SQL Editor.'
+        );
+      }
+      ({ data, error } = await client
+        .from('categories')
+        .insert(basePayload)
+        .select('*')
+        .single());
+    }
+
     throwIfError(error, 'Failed to create category.');
-    return data as Category;
+    return normalizeCategory(data as Record<string, unknown>);
   },
 
   async updateCategory(
@@ -659,14 +708,51 @@ export const api = {
     category: Partial<Omit<Category, 'id'>>
   ): Promise<Category> {
     const client = requireSupabase();
-    const { data, error } = await client
+    const payload: Record<string, unknown> = { ...category };
+    if ('icon_url' in payload) {
+      payload.icon_url =
+        typeof payload.icon_url === 'string' && payload.icon_url.trim()
+          ? validateSafeUrl(payload.icon_url)
+          : null;
+    }
+    if (typeof payload.name_en === 'string') {
+      payload.name_en = payload.name_en.trim();
+    }
+    if (typeof payload.name_kh === 'string') {
+      payload.name_kh = payload.name_kh.trim();
+    }
+    if (typeof payload.slug === 'string') {
+      payload.slug = payload.slug.trim().toLowerCase();
+    }
+
+    let { data, error } = await client
       .from('categories')
-      .update(category)
+      .update(payload)
       .eq('id', id)
       .select('*')
       .single();
+
+    if (error && isMissingColumnError(error)) {
+      const wantsExtended =
+        Boolean(payload.icon_url) || payload.is_public === false;
+      if (wantsExtended) {
+        throw new Error(
+          'Missing icon_url / is_public columns on categories table. Please run the SQL migration script in Supabase SQL Editor.'
+        );
+      }
+      const fallback: Record<string, unknown> = { ...payload };
+      delete fallback.icon_url;
+      delete fallback.is_public;
+      ({ data, error } = await client
+        .from('categories')
+        .update(fallback)
+        .eq('id', id)
+        .select('*')
+        .single());
+    }
+
     throwIfError(error, 'Failed to update category.');
-    return data as Category;
+    return normalizeCategory(data as Record<string, unknown>);
   },
 
   async deleteCategory(id: string): Promise<{ ok: boolean }> {
@@ -1116,6 +1202,50 @@ export const api = {
     const { data: urlData } = client.storage
       .from('coffee-assets')
       .getPublicUrl(fileName);
+
+    return { url: urlData.publicUrl };
+  },
+
+  async uploadCategoryIcon(file: File): Promise<{ url: string }> {
+    const client = requireSupabase();
+    const extMap: Record<string, string> = {
+      'image/png': 'png',
+      'image/svg+xml': 'svg',
+      'image/webp': 'webp',
+      'image/jpeg': 'jpg',
+      'image/jpg': 'jpg',
+    };
+    const fileExtFromName = file.name.split('.').pop()?.toLowerCase() || '';
+    const ext =
+      extMap[file.type] ||
+      (['png', 'svg', 'webp', 'jpg', 'jpeg'].includes(fileExtFromName)
+        ? fileExtFromName === 'jpeg'
+          ? 'jpg'
+          : fileExtFromName
+        : '');
+    if (!ext) {
+      throw new Error('Please upload a PNG, SVG, WEBP, or JPG icon image.');
+    }
+    if (file.size === 0 || file.size > 2 * 1024 * 1024) {
+      throw new Error('Icon image must be smaller than 2MB.');
+    }
+
+    const contentType =
+      file.type || (ext === 'svg' ? 'image/svg+xml' : ext === 'jpg' ? 'image/jpeg' : `image/${ext}`);
+    const objectPath = `category-icons/${generateId()}.${ext}`;
+    const { error: uploadError } = await client.storage
+      .from('coffee-assets')
+      .upload(objectPath, file, {
+        contentType,
+        cacheControl: '3600',
+        upsert: false,
+      });
+
+    throwIfError(uploadError, 'Failed to upload category icon to Supabase Storage.');
+
+    const { data: urlData } = client.storage
+      .from('coffee-assets')
+      .getPublicUrl(objectPath);
 
     return { url: urlData.publicUrl };
   },

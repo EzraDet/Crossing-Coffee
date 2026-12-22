@@ -1,20 +1,58 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 
 interface CategoryIconProps {
   icon: string;
+  iconUrl?: string | null;
+  alt?: string;
   active?: boolean;
   className?: string;
 }
 
+function isSafeIconUrl(raw?: string | null): string | null {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('/')) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export const CategoryIcon: React.FC<CategoryIconProps> = ({
   icon,
+  iconUrl,
+  alt = '',
   active = false,
   className = 'w-11 h-11',
 }) => {
+  const [imgFailed, setImgFailed] = useState(false);
+  const safeUrl = isSafeIconUrl(iconUrl);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [safeUrl]);
+
+  if (safeUrl && !imgFailed) {
+    return (
+      <img
+        src={safeUrl}
+        alt={alt}
+        referrerPolicy="no-referrer"
+        onError={() => setImgFailed(true)}
+        className={`${className} object-contain shrink-0`}
+      />
+    );
+  }
+
   const stroke = active ? '#1E1815' : '#C99B6B';
   const accent = active ? '#1E1815' : '#D4A373';
 
-  switch (icon.toLowerCase()) {
+  switch ((icon || 'coffee').toLowerCase()) {
     case 'grid':
     case 'all':
       return (

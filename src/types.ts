@@ -8,6 +8,8 @@ export interface Category {
   name_kh: string;
   slug: string;
   icon: string;
+  icon_url?: string | null;
+  is_public?: boolean;
   sort_order: number;
 }
 

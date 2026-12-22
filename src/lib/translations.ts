@@ -134,6 +134,19 @@ export interface Translations {
   colSlug: string;
   colIcon: string;
   colOrder: string;
+  statusPublic: string;
+  statusPrivate: string;
+  catIconPresetTab: string;
+  catIconCustomTab: string;
+  catUploadIconLabel: string;
+  catUploadIconHint: string;
+  catUploadingIcon: string;
+  catRemoveCustomIcon: string;
+  catStatusHint: string;
+  catPresetGrid: string;
+  catPresetCup: string;
+  catPresetCoffee: string;
+  catPresetUtensils: string;
 
   // Add-Ons
   addAddOn: string;
@@ -481,6 +494,19 @@ export const translations: Record<Language, Translations> = {
     colSlug: 'Slug',
     colIcon: 'Icon',
     colOrder: 'Order',
+    statusPublic: 'Public',
+    statusPrivate: 'Private',
+    catIconPresetTab: 'Preset Icon',
+    catIconCustomTab: 'Upload Custom Icon',
+    catUploadIconLabel: 'Choose icon image',
+    catUploadIconHint: 'PNG, SVG, WEBP, or JPG (max 2MB)',
+    catUploadingIcon: 'Uploading icon...',
+    catRemoveCustomIcon: 'Remove / Use Preset Icon',
+    catStatusHint: 'Private categories are hidden from the storefront menu.',
+    catPresetGrid: 'All Grid',
+    catPresetCup: 'Iced Drink Cup',
+    catPresetCoffee: 'Hot Coffee Cup',
+    catPresetUtensils: 'Food Plate',
 
     addAddOn: 'Add Add-On',
     editAddOn: 'Edit Add-On',
@@ -817,6 +843,19 @@ export const translations: Record<Language, Translations> = {
     colSlug: 'Slug',
     colIcon: 'រូបតំណាង',
     colOrder: 'លំដាប់',
+    statusPublic: 'សាធារណៈ',
+    statusPrivate: 'ឯកជន / លាក់',
+    catIconPresetTab: 'រូបតំណាងស្រាប់',
+    catIconCustomTab: 'បង្ហោះរូបតំណាងផ្ទាល់ខ្លួន',
+    catUploadIconLabel: 'ជ្រើសរើសរូបតំណាង',
+    catUploadIconHint: 'PNG, SVG, WEBP ឬ JPG (អតិបរមា 2MB)',
+    catUploadingIcon: 'កំពុងបង្ហោះរូបតំណាង...',
+    catRemoveCustomIcon: 'លុប / ប្រើរូបតំណាងស្រាប់',
+    catStatusHint: 'ប្រភេទឯកជននឹងត្រូវលាក់ពីគេហទំព័រហាង។',
+    catPresetGrid: 'ក្រឡាទាំងអស់',
+    catPresetCup: 'កែវភេសជ្ជៈត្រជាក់',
+    catPresetCoffee: 'កែវកាហ្វេក្តៅ',
+    catPresetUtensils: 'ចានអាហារ',
 
     addAddOn: 'បន្ថែមគ្រឿងបន្ថែម',
     editAddOn: 'កែប្រែគ្រឿងបន្ថែម',
