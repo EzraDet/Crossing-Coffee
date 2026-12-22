@@ -41,6 +41,7 @@ function parseRoute(pathname: string): { isAdmin: boolean; tab: AdminTab } {
     'categories',
     'add-ons',
     'orders',
+    'reports',
     'banners',
     'settings',
     'migration',

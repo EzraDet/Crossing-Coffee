@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Minus, Plus, X } from 'lucide-react';
+import { CheckCircle2, Minus, Plus, Receipt, X } from 'lucide-react';
 import {
   SUGAR_LEVELS,
   type AddOn,
@@ -11,6 +11,7 @@ import { api, safeExternalUrl } from '../lib/api';
 import { localizedName } from '../lib/translations';
 import { useLanguage } from '../contexts/LanguageContext';
 import { ProductImage } from './ProductImage';
+import { InvoiceModal } from './InvoiceModal';
 
 interface ProductModalProps {
   product: Product | null;
@@ -43,6 +44,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
+  const [showInvoice, setShowInvoice] = useState(false);
 
   useEffect(() => {
     if (product) {
@@ -56,17 +58,18 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setAddress('');
       setErrorMsg(null);
       setConfirmedOrder(null);
+      setShowInvoice(false);
     }
   }, [product]);
 
   useEffect(() => {
-    if (!product) return;
+    if (!product || showInvoice) return;
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
-  }, [product, onClose]);
+  }, [product, showInvoice, onClose]);
 
   if (!product) return null;
 
@@ -190,6 +193,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   };
 
   return (
+    <>
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-[2px] p-4"
       onClick={onClose}
@@ -297,13 +301,23 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     <span>${confirmedOrder.total_amount.toFixed(2)}</span>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="mt-4 w-full py-2.5 rounded-lg bg-[#1E1815] text-white text-xs font-semibold hover:bg-[#2C221E] transition-colors"
-                >
-                  {t.backToMenu}
-                </button>
+                <div className="mt-4 space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowInvoice(true)}
+                    className="w-full py-2.5 rounded-lg bg-[#D4A373] text-[#1E1815] text-xs font-bold hover:bg-[#C3905E] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Receipt className="w-3.5 h-3.5" />
+                    <span>{t.invoiceViewReceiptBtn}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="w-full py-2.5 rounded-lg bg-[#1E1815] text-white text-xs font-semibold hover:bg-[#2C221E] transition-colors cursor-pointer"
+                  >
+                    {t.backToMenu}
+                  </button>
+                </div>
               </div>
             ) : (
               <>
@@ -534,5 +548,11 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         </div>
       </div>
     </div>
+    <InvoiceModal
+      order={showInvoice ? confirmedOrder : null}
+      settings={settings}
+      onClose={() => setShowInvoice(false)}
+    />
+    </>
   );
 };

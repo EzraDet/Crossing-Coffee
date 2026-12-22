@@ -67,6 +67,7 @@ export interface Translations {
   tabCategories: string;
   tabAddOns: string;
   tabOrders: string;
+  tabReports: string;
   tabBanners: string;
   tabSettings: string;
   tabMigration: string;
@@ -77,6 +78,7 @@ export interface Translations {
   subCategories: string;
   subAddOns: string;
   subOrders: string;
+  subReports: string;
   subBanners: string;
   subSettings: string;
   subMigration: string;
@@ -206,6 +208,52 @@ export interface Translations {
   authNotConfigured: string;
   authSignedInAs: string;
   authBackToStore: string;
+
+  // A6 Invoice / Receipt
+  invoiceTitle: string;
+  invoicePreviewLabel: string;
+  invoicePrintBtn: string;
+  invoiceDownloadPdfBtn: string;
+  invoiceGeneratingPdf: string;
+  invoiceViewReceiptBtn: string;
+  invoiceOpenTooltip: string;
+  invoiceIdLabel: string;
+  invoiceDateLabel: string;
+  invoiceCustomerLabel: string;
+  invoicePhoneLabel: string;
+  invoiceAddressLabel: string;
+  invoiceStatusLabel: string;
+  invoiceColItem: string;
+  invoiceColQty: string;
+  invoiceColPrice: string;
+  invoiceColSubtotal: string;
+  invoiceNoteLabel: string;
+  invoiceGrandTotal: string;
+  invoiceKhrApprox: string;
+  invoicePdfError: string;
+
+  // Sales Reports
+  reportPresetToday: string;
+  reportPresetLast7: string;
+  reportPresetThisMonth: string;
+  reportPresetLastMonth: string;
+  reportCustomRange: string;
+  reportFromDate: string;
+  reportToDate: string;
+  reportExportExcel: string;
+  reportTotalRevenue: string;
+  reportTotalOrders: string;
+  reportCompletedOrders: string;
+  reportCancelledOrders: string;
+  reportDailyBreakdownTitle: string;
+  reportColDate: string;
+  reportColTotalOrders: string;
+  reportColValidOrders: string;
+  reportColCancelledOrders: string;
+  reportColItemsSold: string;
+  reportColRevenue: string;
+  reportGrandTotal: string;
+  reportNoData: string;
 }
 
 export const translations: Record<Language, Translations> = {
@@ -270,6 +318,7 @@ export const translations: Record<Language, Translations> = {
     tabCategories: 'Categories',
     tabAddOns: 'Add-Ons',
     tabOrders: 'Orders',
+    tabReports: 'Reports',
     tabBanners: 'Banners',
     tabSettings: 'Store Settings',
     tabMigration: 'Migration',
@@ -279,6 +328,7 @@ export const translations: Record<Language, Translations> = {
     subCategories: 'Organize menu categories with English & Khmer names and display order.',
     subAddOns: 'Manage dynamic food add-ons, optional extra pricing, and active visibility.',
     subOrders: 'Track customer orders, sugar levels, food add-ons, and fulfillment status.',
+    subReports: 'Analyze daily sales, completed vs cancelled orders, and export Excel reports.',
     subBanners: 'Customize the storefront hero subtitle, title, and background imagery.',
     subSettings: 'Edit shop name, logo, navbar links, footer content, and contact channels.',
     subMigration: 'Supabase SQL schema, RLS policies, and coffee-assets storage setup script.',
@@ -400,6 +450,50 @@ export const translations: Record<Language, Translations> = {
       'Supabase Authentication is not configured yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your project Secrets to sign in.',
     authSignedInAs: 'Signed in as',
     authBackToStore: 'Back to Storefront',
+
+    invoiceTitle: 'RECEIPT / INVOICE',
+    invoicePreviewLabel: 'A6 Receipt Preview (105 × 148 mm)',
+    invoicePrintBtn: 'Print',
+    invoiceDownloadPdfBtn: 'Download PDF',
+    invoiceGeneratingPdf: 'Generating...',
+    invoiceViewReceiptBtn: 'View / Download Receipt (A6)',
+    invoiceOpenTooltip: 'View A6 Invoice / Receipt',
+    invoiceIdLabel: 'Invoice',
+    invoiceDateLabel: 'Date',
+    invoiceCustomerLabel: 'Customer',
+    invoicePhoneLabel: 'Phone',
+    invoiceAddressLabel: 'Address',
+    invoiceStatusLabel: 'Status',
+    invoiceColItem: 'Item',
+    invoiceColQty: 'Qty',
+    invoiceColPrice: 'Price',
+    invoiceColSubtotal: 'Total',
+    invoiceNoteLabel: 'Note',
+    invoiceGrandTotal: 'GRAND TOTAL',
+    invoiceKhrApprox: 'Approx. KHR',
+    invoicePdfError: 'Could not generate PDF. Please try Print instead.',
+
+    reportPresetToday: 'Today',
+    reportPresetLast7: 'Last 7 Days',
+    reportPresetThisMonth: 'This Month',
+    reportPresetLastMonth: 'Last Month',
+    reportCustomRange: 'Custom Date Range',
+    reportFromDate: 'From Date',
+    reportToDate: 'To Date',
+    reportExportExcel: 'Export Excel (.xlsx)',
+    reportTotalRevenue: 'Total Revenue',
+    reportTotalOrders: 'Total Orders',
+    reportCompletedOrders: 'Completed Orders',
+    reportCancelledOrders: 'Cancelled Orders',
+    reportDailyBreakdownTitle: 'Daily Sales Breakdown',
+    reportColDate: 'Date',
+    reportColTotalOrders: 'Total Orders',
+    reportColValidOrders: 'Completed / Valid',
+    reportColCancelledOrders: 'Cancelled',
+    reportColItemsSold: 'Items Sold',
+    reportColRevenue: 'Daily Revenue ($)',
+    reportGrandTotal: 'GRAND TOTAL',
+    reportNoData: 'No orders found for the selected date range.',
   },
   km: {
     navHome: 'ទំព័រដើម',
@@ -462,6 +556,7 @@ export const translations: Record<Language, Translations> = {
     tabCategories: 'ប្រភេទទំនិញ',
     tabAddOns: 'គ្រឿងបន្ថែម',
     tabOrders: 'ការកម្ម៉ង់',
+    tabReports: 'របាយការណ៍លក់',
     tabBanners: 'បដាផ្សព្វផ្សាយ',
     tabSettings: 'ការកំណត់ហាង',
     tabMigration: 'មូលដ្ឋានទិន្នន័យ',
@@ -471,6 +566,7 @@ export const translations: Record<Language, Translations> = {
     subCategories: 'រៀបចំប្រភេទទំនិញជាភាសាអង់គ្លេស និងភាសាខ្មែរ។',
     subAddOns: 'គ្រប់គ្រងគ្រឿងបន្ថែមអាហារ តម្លៃបន្ថែម និងស្ថានភាពបង្ហាញ។',
     subOrders: 'តាមដានការកម្ម៉ង់អតិថិជន កម្រិតស្ករ គ្រឿងបន្ថែម និងស្ថានភាព។',
+    subReports: 'វិភាគការលក់ប្រចាំថ្ងៃ ការកម្ម៉ង់ជោគជ័យ ឬបោះបង់ និងទាញយក Excel។',
     subBanners: 'កែសម្រួលចំណងជើង រូបភាពផ្ទៃខាងក្រោយ និងពាក្យស្វាគមន៍។',
     subSettings: 'កែប្រែឈ្មោះហាង ឡូហ្គោ តំណភ្ជាប់ និងព័ត៌មានទំនាក់ទំនង។',
     subMigration: 'ស្គ្រីប Supabase SQL និងការកំណត់កន្លែងផ្ទុករូបភាព។',
@@ -592,6 +688,50 @@ export const translations: Record<Language, Translations> = {
       'មិនទាន់បានកំណត់ Supabase Authentication នៅឡើយទេ។ សូមបន្ថែម VITE_SUPABASE_URL និង VITE_SUPABASE_ANON_KEY នៅក្នុង Secrets ដើម្បីចូលប្រើ។',
     authSignedInAs: 'បានចូលជា',
     authBackToStore: 'ត្រឡប់ទៅហាង',
+
+    invoiceTitle: 'វិក្កយបត្រ / RECEIPT',
+    invoicePreviewLabel: 'មើលវិក្កយបត្រ A6 (105 × 148 mm)',
+    invoicePrintBtn: 'បោះពុម្ព',
+    invoiceDownloadPdfBtn: 'ទាញយក PDF',
+    invoiceGeneratingPdf: 'កំពុងបង្កើត...',
+    invoiceViewReceiptBtn: 'មើល / ទាញយកវិក្កយបត្រ (A6)',
+    invoiceOpenTooltip: 'មើលវិក្កយបត្រ A6',
+    invoiceIdLabel: 'លេខវិក្កយបត្រ',
+    invoiceDateLabel: 'កាលបរិច្ឆេទ',
+    invoiceCustomerLabel: 'អតិថិជន',
+    invoicePhoneLabel: 'ទូរស័ព្ទ',
+    invoiceAddressLabel: 'អាសយដ្ឋាន',
+    invoiceStatusLabel: 'ស្ថានភាព',
+    invoiceColItem: 'មុខទំនិញ',
+    invoiceColQty: 'ចំនួន',
+    invoiceColPrice: 'តម្លៃ',
+    invoiceColSubtotal: 'សរុប',
+    invoiceNoteLabel: 'ចំណាំ',
+    invoiceGrandTotal: 'សរុបរួម',
+    invoiceKhrApprox: 'ប្រហែលជាប្រាក់រៀល',
+    invoicePdfError: 'មិនអាចបង្កើតឯកសារ PDF បានទេ។ សូមសាកល្បងបោះពុម្ព។',
+
+    reportPresetToday: 'ថ្ងៃនេះ',
+    reportPresetLast7: '៧ ថ្ងៃចុងក្រោយ',
+    reportPresetThisMonth: 'ខែនេះ',
+    reportPresetLastMonth: 'ខែមុន',
+    reportCustomRange: 'ជ្រើសរើសកាលបរិច្ឆេទ',
+    reportFromDate: 'ចាប់ពីថ្ងៃទី',
+    reportToDate: 'ដល់ថ្ងៃទី',
+    reportExportExcel: 'ទាញយក Excel',
+    reportTotalRevenue: 'ចំណូលសរុប',
+    reportTotalOrders: 'ការកម្ម៉ង់សរុប',
+    reportCompletedOrders: 'ការកម្ម៉ង់ជោគជ័យ',
+    reportCancelledOrders: 'ការកម្ម៉ង់ដែលបានបោះបង់',
+    reportDailyBreakdownTitle: 'តារាងសរុបប្រចាំថ្ងៃ',
+    reportColDate: 'កាលបរិច្ឆេទ',
+    reportColTotalOrders: 'ចំនួនភ្ញៀវកម្ម៉ង់សរុប',
+    reportColValidOrders: 'កម្ម៉ង់ជោគជ័យ',
+    reportColCancelledOrders: 'បោះបង់ការកម្ម៉ង់',
+    reportColItemsSold: 'ចំនួនមុខទំនិញលក់បាន',
+    reportColRevenue: 'ចំណូលសរុបប្រចាំថ្ងៃ ($)',
+    reportGrandTotal: 'សរុបរួម',
+    reportNoData: 'មិនមានការកម្ម៉ង់នៅក្នុងចន្លោះកាលបរិច្ឆេទនេះទេ។',
   },
 };
 

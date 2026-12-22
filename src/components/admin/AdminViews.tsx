@@ -7,6 +7,7 @@ import {
   EyeOff,
   Pencil,
   Plus,
+  Receipt,
   Trash2,
 } from 'lucide-react';
 import type {
@@ -22,6 +23,7 @@ import { SUPABASE_SQL_MIGRATION } from '../../lib/sqlMigration';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { localizedName } from '../../lib/translations';
 import { ImageUploadField } from './ImageUploadField';
+import { InvoiceModal } from '../InvoiceModal';
 
 /* -------------------------------------------------------------------------- */
 /*                               Categories View                              */
@@ -580,6 +582,7 @@ export const AddOnsView: React.FC<AddOnsViewProps> = ({
 /* -------------------------------------------------------------------------- */
 interface OrdersViewProps {
   orders: Order[];
+  settings?: SiteSettings | null;
   onUpdateStatus: (id: string, status: OrderStatus) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }
@@ -593,11 +596,13 @@ const ORDER_STATUS_STYLES: Record<OrderStatus, string> = {
 
 export const OrdersView: React.FC<OrdersViewProps> = ({
   orders,
+  settings = null,
   onUpdateStatus,
   onDelete,
 }) => {
   const { t, lang } = useLanguage();
   const [filterStatus, setFilterStatus] = useState<'all' | OrderStatus>('all');
+  const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
 
   const statusText = (s: 'all' | OrderStatus): string => {
     switch (s) {
@@ -669,8 +674,15 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                         {order.phone_number}
                       </div>
                       <div className="text-[11px] text-[#A3A3A3] mt-0.5 tabular-nums">
-                        #{order.id.slice(0, 8).toUpperCase()} ·{' '}
-                        {new Date(order.created_at).toLocaleString()}
+                        <button
+                          type="button"
+                          onClick={() => setInvoiceOrder(order)}
+                          title={t.invoiceOpenTooltip}
+                          className="font-mono hover:text-[#DC2626] underline-offset-2 hover:underline cursor-pointer"
+                        >
+                          #{order.id.slice(0, 8).toUpperCase()}
+                        </button>{' '}
+                        · {new Date(order.created_at).toLocaleString()}
                       </div>
                     </td>
                     <td className="py-4 px-4 space-y-1.5">
@@ -722,14 +734,25 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                       </select>
                     </td>
                     <td className="py-4 px-5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => onDelete(order.id)}
-                        aria-label="Delete order"
-                        className="p-1.5 rounded-md text-[#737373] hover:bg-red-50 hover:text-[#DC2626]"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      <div className="inline-flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setInvoiceOrder(order)}
+                          title={t.invoiceOpenTooltip}
+                          aria-label={t.invoiceOpenTooltip}
+                          className="p-1.5 rounded-md text-[#525252] hover:bg-[#FEF2F2] hover:text-[#DC2626] transition-colors cursor-pointer"
+                        >
+                          <Receipt className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDelete(order.id)}
+                          aria-label="Delete order"
+                          className="p-1.5 rounded-md text-[#737373] hover:bg-red-50 hover:text-[#DC2626] transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -738,6 +761,12 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
           </div>
         )}
       </div>
+
+      <InvoiceModal
+        order={invoiceOrder}
+        settings={settings}
+        onClose={() => setInvoiceOrder(null)}
+      />
     </div>
   );
 };

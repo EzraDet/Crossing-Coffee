@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeftRight,
+  BarChart3,
   ExternalLink,
   Eye,
   EyeOff,
@@ -44,6 +45,7 @@ import {
   OrdersView,
   SettingsView,
 } from './AdminViews';
+import { ReportsView } from './ReportsView';
 
 export type AdminTab =
   | 'overview'
@@ -51,6 +53,7 @@ export type AdminTab =
   | 'categories'
   | 'add-ons'
   | 'orders'
+  | 'reports'
   | 'banners'
   | 'settings'
   | 'migration';
@@ -70,6 +73,7 @@ const NAV_ITEMS: { id: AdminTab; icon: React.ComponentType<{ className?: string 
   { id: 'categories', icon: FolderTree },
   { id: 'add-ons', icon: UtensilsCrossed },
   { id: 'orders', icon: ShoppingBag },
+  { id: 'reports', icon: BarChart3 },
   { id: 'banners', icon: ImageIcon },
   { id: 'settings', icon: Settings },
   { id: 'migration', icon: ArrowLeftRight },
@@ -212,6 +216,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     categories: { title: t.tabCategories, subtitle: t.subCategories },
     'add-ons': { title: t.tabAddOns, subtitle: t.subAddOns },
     orders: { title: t.tabOrders, subtitle: t.subOrders },
+    reports: { title: t.tabReports, subtitle: t.subReports },
     banners: { title: t.tabBanners, subtitle: t.subBanners },
     settings: { title: t.tabSettings, subtitle: t.subSettings },
     migration: { title: t.tabMigration, subtitle: t.subMigration },
@@ -759,6 +764,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               {activeTab === 'orders' && (
                 <OrdersView
                   orders={orders}
+                  settings={settings}
                   onUpdateStatus={async (id: string, status: OrderStatus) => {
                     await api.updateOrderStatus(id, status);
                     await loadAll();
@@ -769,6 +775,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   }}
                 />
               )}
+
+              {/* REPORTS TAB */}
+              {activeTab === 'reports' && <ReportsView orders={orders} />}
 
               {/* BANNERS TAB */}
               {activeTab === 'banners' && (
