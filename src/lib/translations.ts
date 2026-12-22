@@ -326,6 +326,14 @@ export interface Translations {
   msgEmptyTitle: string;
   msgEmptyDesc: string;
   msgTableMissingWarning: string;
+
+  // Real-Time Order Alerts
+  alertSoundOn: string;
+  alertSoundMuted: string;
+  alertTestBtn: string;
+  alertNewOrderReceived: string;
+  alertTestToastLabel: string;
+  alertViewOrdersBtn: string;
 }
 
 export const translations: Record<Language, Translations> = {
@@ -638,6 +646,13 @@ export const translations: Record<Language, Translations> = {
     msgEmptyDesc: 'Messages submitted from the Contact / Get In Touch form will appear here.',
     msgTableMissingWarning:
       'The contact_messages table has not been created in Supabase yet. Run the SQL migration script from the Migration tab to enable saving and viewing customer messages.',
+
+    alertSoundOn: 'Sound ON',
+    alertSoundMuted: 'Muted',
+    alertTestBtn: 'Test Alert',
+    alertNewOrderReceived: 'New Order Received',
+    alertTestToastLabel: 'Test Alert Preview',
+    alertViewOrdersBtn: 'View Orders',
   },
   km: {
     navHome: 'ទំព័រដើម',
@@ -948,6 +963,13 @@ export const translations: Record<Language, Translations> = {
     msgEmptyDesc: 'សារដែលផ្ញើតាមទម្រង់ Contact / Get In Touch នឹងបង្ហាញនៅទីនេះ។',
     msgTableMissingWarning:
       'តារាង contact_messages មិនទាន់ត្រូវបានបង្កើតនៅក្នុង Supabase ទេ។ សូមដំណើរការស្គ្រីប SQL ពីផ្ទាំងមូលដ្ឋានទិន្នន័យ។',
+
+    alertSoundOn: 'បើកសំឡេង',
+    alertSoundMuted: 'បិទសំឡេង',
+    alertTestBtn: 'សាកល្បងសំឡេង',
+    alertNewOrderReceived: 'បានទទួលការកម្ម៉ង់ថ្មី',
+    alertTestToastLabel: 'ការសាកល្បងសំឡេងជូនដំណឹង',
+    alertViewOrdersBtn: 'មើលការកម្ម៉ង់',
   },
 };
 

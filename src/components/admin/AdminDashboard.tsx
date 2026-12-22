@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   BarChart3,
+  BellRing,
   ExternalLink,
   Eye,
   EyeOff,
@@ -19,6 +20,8 @@ import {
   ShoppingBag,
   Trash2,
   UtensilsCrossed,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import type {
@@ -28,12 +31,19 @@ import type {
   ContactMessage,
   DashboardSummary,
   Order,
+  OrderItem,
   OrderStatus,
   Product,
   SiteSettings,
 } from '../../types';
 import { api, setAdminToken } from '../../lib/api';
 import { supabase } from '../../lib/supabase';
+import {
+  getSoundAlertsEnabled,
+  setSoundAlertsEnabled,
+  triggerOrderAlert,
+  unlockOrderAudio,
+} from '../../lib/orderAlerts';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { localizedName } from '../../lib/translations';
 import { LanguageSwitcher } from '../LanguageSwitcher';
@@ -49,6 +59,10 @@ import {
 } from './AdminViews';
 import { ReportsView } from './ReportsView';
 import { GetInTouchView } from './GetInTouchView';
+import {
+  OrderAlertToastStack,
+  type IncomingOrderToast,
+} from './OrderAlertToast';
 
 export type AdminTab =
   | 'overview'
@@ -108,6 +122,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Real-time incoming order alert state
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() =>
+    getSoundAlertsEnabled()
+  );
+  const [orderToasts, setOrderToasts] = useState<IncomingOrderToast[]>([]);
+  const seenOrderIdsRef = useRef<Set<string>>(new Set());
+  const toastTimersRef = useRef<Map<string, number>>(new Map());
+
   // Products filter & modal state
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -118,6 +140,55 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   useEffect(() => {
     setActiveTab(initialTab);
   }, [initialTab]);
+
+  const dismissToast = useCallback((toastId: string) => {
+    setOrderToasts((prev) => prev.filter((item) => item.toastId !== toastId));
+    const timer = toastTimersRef.current.get(toastId);
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+      toastTimersRef.current.delete(toastId);
+    }
+  }, []);
+
+  const pushOrderToast = useCallback(
+    (toast: IncomingOrderToast) => {
+      setOrderToasts((prev) => [toast, ...prev].slice(0, 3));
+      const timerId = window.setTimeout(() => {
+        dismissToast(toast.toastId);
+      }, 12000);
+      toastTimersRef.current.set(toast.toastId, timerId);
+    },
+    [dismissToast]
+  );
+
+  useEffect(() => {
+    const timers = toastTimersRef.current;
+    return () => {
+      timers.forEach((timerId) => window.clearTimeout(timerId));
+      timers.clear();
+    };
+  }, []);
+
+  // Live pending orders count synced across sidebar badge & realtime updates
+  const pendingCount = useMemo(
+    () => orders.filter((o) => o.status === 'pending').length,
+    [orders]
+  );
+
+  // Unlock audio context smoothly on the first user gesture in Admin
+  useEffect(() => {
+    const onFirstInteraction = () => {
+      void unlockOrderAudio();
+      window.removeEventListener('pointerdown', onFirstInteraction);
+      window.removeEventListener('keydown', onFirstInteraction);
+    };
+    window.addEventListener('pointerdown', onFirstInteraction, { once: true });
+    window.addEventListener('keydown', onFirstInteraction, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', onFirstInteraction);
+      window.removeEventListener('keydown', onFirstInteraction);
+    };
+  }, []);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -139,6 +210,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setCategories(catRes);
       setAddOns(addOnRes);
       setOrders(ordRes);
+      ordRes.forEach((o) => seenOrderIdsRef.current.add(o.id));
       setBanners(banRes);
       setSettings(setRes);
       setContactMessages(msgRes.messages);
@@ -153,6 +225,133 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  // Keep Dashboard KPI summary synced whenever orders mutate in real time
+  useEffect(() => {
+    setSummary((prev) => {
+      if (!prev) return prev;
+      const revenue = orders
+        .filter((o) => o.status !== 'cancelled')
+        .reduce((sum, o) => sum + Number(o.total_amount || 0), 0);
+      return {
+        ...prev,
+        totalOrders: orders.length,
+        revenue: Number(revenue.toFixed(2)),
+        pendingOrders: orders.filter((o) => o.status === 'pending').length,
+        recentOrders: orders.slice(0, 5),
+      };
+    });
+  }, [orders]);
+
+  // Supabase Realtime subscription on public.orders across all Admin tabs
+  useEffect(() => {
+    if (!supabase) return;
+
+    const normalizeRealtimeOrder = (row: Record<string, unknown>): Order => ({
+      id: String(row.id),
+      customer_name: String(row.customer_name || ''),
+      phone_number: String(row.phone_number || ''),
+      address: String(row.address || ''),
+      note: String(row.note || ''),
+      items: Array.isArray(row.items) ? (row.items as OrderItem[]) : [],
+      total_amount: Number(row.total_amount || 0),
+      status: (['pending', 'preparing', 'completed', 'cancelled'].includes(
+        String(row.status)
+      )
+        ? row.status
+        : 'pending') as OrderStatus,
+      created_at: String(row.created_at || new Date().toISOString()),
+    });
+
+    const channel = supabase
+      .channel('orders-realtime')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'orders' },
+        (payload) => {
+          const newOrder = normalizeRealtimeOrder(
+            (payload.new || {}) as Record<string, unknown>
+          );
+          if (!newOrder.id || seenOrderIdsRef.current.has(newOrder.id)) return;
+          seenOrderIdsRef.current.add(newOrder.id);
+
+          setOrders((prev) => [newOrder, ...prev.filter((o) => o.id !== newOrder.id)]);
+
+          const firstItem = newOrder.items[0];
+          const itemSummary = firstItem
+            ? `${firstItem.product_name_kh || firstItem.product_name} × ${firstItem.quantity}`
+            : undefined;
+
+          pushOrderToast({
+            toastId: `order-${newOrder.id}-${Date.now()}`,
+            orderId: newOrder.id,
+            customerName: newOrder.customer_name || 'Customer',
+            phoneNumber: newOrder.phone_number || '',
+            totalAmount: newOrder.total_amount,
+            itemSummary,
+          });
+
+          void triggerOrderAlert();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'orders' },
+        (payload) => {
+          const updated = normalizeRealtimeOrder(
+            (payload.new || {}) as Record<string, unknown>
+          );
+          if (!updated.id) return;
+          setOrders((prev) => {
+            const exists = prev.some((o) => o.id === updated.id);
+            if (!exists) return [updated, ...prev];
+            return prev.map((o) => (o.id === updated.id ? updated : o));
+          });
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'orders' },
+        (payload) => {
+          const deletedId = String(
+            ((payload.old || {}) as Record<string, unknown>).id || ''
+          );
+          if (!deletedId) return;
+          seenOrderIdsRef.current.delete(deletedId);
+          setOrders((prev) => prev.filter((o) => o.id !== deletedId));
+        }
+      )
+      .subscribe();
+
+    return () => {
+      if (supabase) {
+        void supabase.removeChannel(channel);
+      }
+    };
+  }, [pushOrderToast]);
+
+  const handleToggleSound = async () => {
+    const next = !soundEnabled;
+    setSoundEnabled(next);
+    setSoundAlertsEnabled(next);
+    if (next) {
+      await unlockOrderAudio();
+    }
+  };
+
+  const handleTestAlert = async () => {
+    await unlockOrderAudio();
+    pushOrderToast({
+      toastId: `test-alert-${Date.now()}`,
+      orderId: 'TEST',
+      customerName: 'Sophea Chan',
+      phoneNumber: '012 345 678',
+      totalAmount: 2.5,
+      itemSummary: 'ICE LATTE × 2',
+      isTest: true,
+    });
+    await triggerOrderAlert({ force: true });
+  };
 
   const selectTab = (tab: AdminTab) => {
     setActiveTab(tab);
@@ -281,7 +480,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
-                  <span>{pageMeta[id].title}</span>
+                  <span className="truncate">{pageMeta[id].title}</span>
+                  {id === 'orders' && pendingCount > 0 && (
+                    <span
+                      className="ml-auto bg-red-600 text-white text-xs font-bold rounded-full px-2 py-0.5 tabular-nums leading-none"
+                      aria-label={`${pendingCount} pending orders`}
+                    >
+                      {pendingCount}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -355,8 +562,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           : 'text-[#525252] hover:bg-[#F5F5F5]'
                       }`}
                     >
-                      <Icon className="w-4 h-4" />
-                      <span>{pageMeta[id].title}</span>
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{pageMeta[id].title}</span>
+                      {id === 'orders' && pendingCount > 0 && (
+                        <span
+                          className="ml-auto bg-red-600 text-white text-xs font-bold rounded-full px-2 py-0.5 tabular-nums leading-none"
+                          aria-label={`${pendingCount} pending orders`}
+                        >
+                          {pendingCount}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -407,7 +622,36 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 flex-wrap justify-end">
+            <button
+              type="button"
+              onClick={() => void handleToggleSound()}
+              className={`h-9 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+                soundEnabled
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                  : 'border-[#E5E5E5] bg-[#FAFAFA] text-[#737373] hover:bg-[#F0F0F0]'
+              }`}
+              title={soundEnabled ? t.alertSoundOn : t.alertSoundMuted}
+            >
+              {soundEnabled ? (
+                <Volume2 className="w-3.5 h-3.5 shrink-0" />
+              ) : (
+                <VolumeX className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span className="hidden sm:inline">
+                {soundEnabled ? t.alertSoundOn : t.alertSoundMuted}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleTestAlert()}
+              className="h-9 px-3 rounded-lg border border-[#E5E5E5] bg-white hover:bg-[#FEF2F2] hover:border-red-200 hover:text-[#DC2626] text-xs font-semibold text-[#262626] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
+            >
+              <BellRing className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden md:inline">{t.alertTestBtn}</span>
+            </button>
+
             <LanguageSwitcher variant="light" />
             {activeTab === 'products' && (
               <button
@@ -416,7 +660,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   setEditingProduct(null);
                   setProductModalOpen(true);
                 }}
-                className="h-9 px-4 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+                className="h-9 px-4 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 {t.addProduct}
@@ -896,6 +1140,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           setEditingProduct(null);
         }}
         onSave={handleSaveProduct}
+      />
+      {/* Real-time Incoming Order Toast Notifications */}
+      <OrderAlertToastStack
+        toasts={orderToasts}
+        onViewOrders={(toastId) => {
+          dismissToast(toastId);
+          selectTab('orders');
+        }}
+        onDismiss={dismissToast}
       />
     </div>
   );

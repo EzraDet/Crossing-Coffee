@@ -437,5 +437,21 @@ create policy "Authenticated manage coffee-assets"
   using (bucket_id = 'coffee-assets')
   with check (bucket_id = 'coffee-assets');
 
+-- ============================================================
+-- 5. REALTIME REPLICATION: orders table
+-- ============================================================
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'orders'
+  ) then
+    alter publication supabase_realtime add table public.orders;
+  end if;
+end $$;
+
 -- Refresh PostgREST schema cache immediately
 notify pgrst, 'reload schema';
