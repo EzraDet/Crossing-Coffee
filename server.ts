@@ -8,6 +8,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { createServer as createViteServer } from 'vite';
 import { z } from 'zod';
 import type {
+  AddOn,
   Banner,
   Category,
   Order,
@@ -44,6 +45,14 @@ function isMissingTableError(error: unknown): boolean {
   if (e.code === 'PGRST205' || e.code === '42P01') return true;
   const msg = String(e.message || '').toLowerCase();
   return msg.includes('could not find the table') || msg.includes('does not exist');
+}
+
+function isMissingColumnError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const e = error as { code?: string; message?: string };
+  if (e.code === 'PGRST204' || e.code === '42703') return true;
+  const msg = String(e.message || '').toLowerCase();
+  return msg.includes('could not find the') && msg.includes('column');
 }
 
 function formatError(err: unknown): string {
@@ -96,11 +105,39 @@ const activeSessions = new Map<string, number>();
 interface LocalDatabase {
   adminPasswordHash: string | null;
   categories: Category[];
+  add_ons: AddOn[];
   products: Product[];
   orders: Order[];
   banners: Banner[];
   settings: SiteSettings;
 }
+
+const DEFAULT_ADD_ONS: AddOn[] = [
+  {
+    id: '55555555-5555-4555-8555-555555555501',
+    name_en: 'Soup Broth',
+    name_kh: 'ទឹកស៊ុប',
+    extra_price: 0,
+    is_active: true,
+    sort_order: 0,
+  },
+  {
+    id: '55555555-5555-4555-8555-555555555502',
+    name_en: 'Clear Soup',
+    name_kh: 'ស៊ុប',
+    extra_price: 0,
+    is_active: true,
+    sort_order: 1,
+  },
+  {
+    id: '55555555-5555-4555-8555-555555555503',
+    name_en: 'Extra Vegetables',
+    name_kh: 'បន្លែថែម',
+    extra_price: 0,
+    is_active: true,
+    sort_order: 2,
+  },
+];
 
 const IMG_CROSSING_DUO = '/src/assets/images/crossing_coffee_duo_1797908962148.jpg';
 const IMG_ICE_LATTE = '/src/assets/images/iced_latte_cup_1797908963419.jpg';
@@ -124,6 +161,7 @@ function createInitialDb(): LocalDatabase {
       { id: DEFAULT_CAT_COFFEE, name_en: 'Coffee', name_kh: 'កាហ្វេ', slug: 'coffee', icon: 'coffee', sort_order: 2 },
       { id: DEFAULT_CAT_FOOD, name_en: 'Food', name_kh: 'អាហារ', slug: 'food', icon: 'utensils', sort_order: 3 },
     ],
+    add_ons: DEFAULT_ADD_ONS.map((a) => ({ ...a })),
     products: [
       {
         id: '22222222-2222-4222-8222-222222222201',
@@ -335,7 +373,9 @@ function createInitialDb(): LocalDatabase {
       {
         id: '44444444-4444-4444-8444-444444444401',
         subtitle: 'Welcome to',
+        subtitle_kh: 'សូមស្វាគមន៍មកកាន់',
         title: 'CROSSING COFFEE',
+        title_kh: 'ក្រស៊ីង កាហ្វេ',
         image_url: '',
         is_active: true,
       },
@@ -351,11 +391,15 @@ function createInitialDb(): LocalDatabase {
       ],
       overview_text:
         'Crossing Coffee is a welcoming local coffee bar serving handcrafted espresso, refreshing iced drinks, and freshly prepared Cambodian dishes every morning.',
+      overview_text_kh:
+        'Crossing Coffee គឺជាហាងកាហ្វេក្នុងស្រុកដ៏កក់ក្តៅ ដែលបម្រើកាហ្វេអេសប្រេសសូ ភេសជ្ជៈត្រជាក់ និងអាហារខ្មែរស្រស់ៗរៀងរាល់ព្រឹក។',
       contact_email: 'hello@crossingcoffee.com',
       opening_hours: 'Mon–Fri: 6:30 AM – 8:00 PM\nSat–Sun: 7:00 AM – 9:00 PM',
       contact_phones: '012 345 678 / 098 765 432',
       location_text:
         'Crossing Coffee, Cambodia\nStreet 271, Toul Kork, Phnom Penh\nOrder ahead for fast pickup or local delivery.',
+      location_text_kh:
+        'Crossing Coffee កម្ពុជា\nផ្លូវ 271 សង្កាត់ទួលគោក រាជធានីភ្នំពេញ\nកម្ម៉ង់ជាមុនសម្រាប់មកយកផ្ទាល់ ឬដឹកជញ្ជូន។',
       copyright_text: '© 2026 CROSSING COFFEE. All rights reserved.',
       telegram_link: 'https://t.me/crossingcoffee',
       messenger_link: 'https://m.me/crossingcoffee',
@@ -376,7 +420,12 @@ function readLocalDb(): LocalDatabase {
     return initial;
   }
   const raw = fs.readFileSync(STORE_PATH, 'utf-8');
-  return JSON.parse(raw) as LocalDatabase;
+  const parsed = JSON.parse(raw) as Partial<LocalDatabase>;
+  if (!Array.isArray(parsed.add_ons)) {
+    parsed.add_ons = DEFAULT_ADD_ONS.map((a) => ({ ...a }));
+    fs.writeFileSync(STORE_PATH, JSON.stringify(parsed, null, 2), 'utf-8');
+  }
+  return parsed as LocalDatabase;
 }
 
 function writeLocalDb(db: LocalDatabase) {
@@ -472,6 +521,15 @@ const productCreateSchema = z.object({
   stock: z.number().int().min(0).max(100000).default(0),
   is_published: z.boolean().default(true),
   options_type: z.enum(['sugar_level', 'add_ons']).default('sugar_level'),
+  add_on_ids: z.array(z.string().trim().min(1)).max(100).optional(),
+});
+
+const addOnCreateSchema = z.object({
+  name_en: z.string().trim().min(1).max(80),
+  name_kh: z.string().trim().max(80).default(''),
+  extra_price: z.number().finite().min(0).max(999).default(0),
+  is_active: z.boolean().default(true),
+  sort_order: z.number().int().min(0).max(999).default(0),
 });
 
 const categoryCreateSchema = z.object({
@@ -495,7 +553,8 @@ const orderCreateSchema = z.object({
   product_id: z.string().trim().min(1),
   quantity: z.number().int().min(1).max(99),
   selected_sugar: z.string().trim().max(20).nullable().optional(),
-  selected_add_ons: z.array(z.string().trim().max(60)).max(10).optional(),
+  selected_add_ons: z.array(z.string().trim().max(80)).max(20).optional(),
+  selected_add_on_ids: z.array(z.string().trim().min(1)).max(20).optional(),
 });
 
 const orderStatusSchema = z.object({
@@ -504,7 +563,9 @@ const orderStatusSchema = z.object({
 
 const bannerCreateSchema = z.object({
   subtitle: z.string().trim().max(120).default('Welcome to'),
+  subtitle_kh: z.string().trim().max(120).optional(),
   title: z.string().trim().min(1).max(120),
+  title_kh: z.string().trim().max(120).optional(),
   image_url: safeUrlSchema.default(''),
   is_active: z.boolean().default(false),
 });
@@ -522,10 +583,12 @@ const settingsUpdateSchema = z.object({
     .max(8)
     .optional(),
   overview_text: z.string().trim().max(1000).optional(),
+  overview_text_kh: z.string().trim().max(1000).optional(),
   contact_email: z.string().trim().max(160).optional(),
   opening_hours: z.string().trim().max(400).optional(),
   contact_phones: z.string().trim().max(200).optional(),
   location_text: z.string().trim().max(600).optional(),
+  location_text_kh: z.string().trim().max(600).optional(),
   copyright_text: z.string().trim().max(200).optional(),
   telegram_link: safeUrlSchema.optional(),
   messenger_link: safeUrlSchema.optional(),
@@ -551,6 +614,23 @@ async function getCategories(): Promise<Category[]> {
   return [...readLocalDb().categories].sort((a, b) => a.sort_order - b.sort_order);
 }
 
+async function getAddOns(): Promise<AddOn[]> {
+  if (supabaseAdmin && (await canUseSupabase())) {
+    const { data, error } = await supabaseAdmin
+      .from('add_ons')
+      .select('*')
+      .order('sort_order', { ascending: true });
+    if (!error) {
+      return (data || []).map((a) => ({
+        ...a,
+        extra_price: Number(a.extra_price || 0),
+      })) as AddOn[];
+    }
+    if (!isMissingTableError(error)) throw error;
+  }
+  return [...readLocalDb().add_ons].sort((a, b) => a.sort_order - b.sort_order);
+}
+
 async function getProducts(): Promise<Product[]> {
   if (supabaseAdmin && (await canUseSupabase())) {
     const { data, error } = await supabaseAdmin
@@ -562,14 +642,18 @@ async function getProducts(): Promise<Product[]> {
         ...p,
         price: Number(p.price),
         promotion_price: p.promotion_price === null ? null : Number(p.promotion_price),
+        add_on_ids: Array.isArray(p.add_on_ids) ? p.add_on_ids : [],
       })) as Product[];
     }
     if (!isMissingTableError(error)) throw error;
     cachedSupabaseStatus = { value: 'needs_migration', checkedAt: Date.now() };
   }
-  return [...readLocalDb().products].sort(
-    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-  );
+  return [...readLocalDb().products]
+    .map((p) => ({
+      ...p,
+      add_on_ids: Array.isArray(p.add_on_ids) ? p.add_on_ids : [],
+    }))
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 }
 
 async function getBanners(): Promise<Banner[]> {
@@ -696,15 +780,23 @@ async function startServer() {
   // ---------- Public Storefront Routes ----------
   app.get('/api/storefront', async (_req, res) => {
     try {
-      const [categories, products, banners, settings] = await Promise.all([
+      const [categories, products, addOns, banners, settings] = await Promise.all([
         getCategories(),
         getProducts(),
+        getAddOns(),
         getBanners(),
         getSettings(),
       ]);
       const publishedProducts = products.filter((p) => p.is_published);
+      const activeAddOns = addOns.filter((a) => a.is_active);
       const activeBanner = banners.find((b) => b.is_active) || banners[0] || null;
-      res.json({ categories, products: publishedProducts, banner: activeBanner, settings });
+      res.json({
+        categories,
+        products: publishedProducts,
+        addOns: activeAddOns,
+        banner: activeBanner,
+        settings,
+      });
     } catch (err) {
       console.error('Storefront error:', formatError(err));
       res.status(500).json({ error: 'Failed to load storefront data.' });
@@ -719,18 +811,48 @@ async function startServer() {
     }
     try {
       const input = parsed.data;
-      const products = await getProducts();
+      const [products, allAddOns] = await Promise.all([getProducts(), getAddOns()]);
       const product = products.find((p) => p.id === input.product_id && p.is_published);
       if (!product) {
         res.status(404).json({ error: 'Selected menu item is no longer available.' });
         return;
       }
 
-      const unitPrice =
+      const basePrice =
         product.promotion_price !== null && product.promotion_price < product.price
           ? product.promotion_price
           : product.price;
+
+      // Authoritative server-side add-on lookup and extra price calculation
+      let matchedAddOns: AddOn[] = [];
+      if (product.options_type === 'add_ons') {
+        const activeAddOns = allAddOns.filter((a) => a.is_active);
+        const allowedIds = Array.isArray(product.add_on_ids) && product.add_on_ids.length > 0
+          ? new Set(product.add_on_ids)
+          : null;
+        const eligibleAddOns = allowedIds
+          ? activeAddOns.filter((a) => allowedIds.has(a.id))
+          : activeAddOns;
+
+        if (input.selected_add_on_ids && input.selected_add_on_ids.length > 0) {
+          const requestedIds = new Set(input.selected_add_on_ids);
+          matchedAddOns = eligibleAddOns.filter((a) => requestedIds.has(a.id));
+        } else if (input.selected_add_ons && input.selected_add_ons.length > 0) {
+          const requestedNames = new Set(input.selected_add_ons);
+          matchedAddOns = eligibleAddOns.filter(
+            (a) => requestedNames.has(a.name_kh) || requestedNames.has(a.name_en)
+          );
+        }
+      }
+
+      const addOnsExtra = Number(
+        matchedAddOns.reduce((sum, a) => sum + Number(a.extra_price || 0), 0).toFixed(2)
+      );
+      const unitPrice = Number((basePrice + addOnsExtra).toFixed(2));
       const totalAmount = Number((unitPrice * input.quantity).toFixed(2));
+      const selectedAddOnLabels = matchedAddOns.map((a) =>
+        a.name_kh && a.name_kh.trim() ? a.name_kh : a.name_en
+      );
 
       const orderPayload: Omit<Order, 'id' | 'created_at'> = {
         customer_name: input.customer_name,
@@ -746,7 +868,10 @@ async function startServer() {
             selected_sugar:
               product.options_type === 'sugar_level' ? input.selected_sugar || '50%' : null,
             selected_add_ons:
-              product.options_type === 'add_ons' ? input.selected_add_ons || [] : [],
+              product.options_type === 'add_ons' ? selectedAddOnLabels : [],
+            selected_add_on_ids:
+              product.options_type === 'add_ons' ? matchedAddOns.map((a) => a.id) : [],
+            add_ons_total: addOnsExtra,
             quantity: input.quantity,
             unit_price: unitPrice,
           },
@@ -831,18 +956,28 @@ async function startServer() {
         ...parsed.data,
         promotion_price:
           parsed.data.promotion_price === undefined ? null : parsed.data.promotion_price,
+        add_on_ids: parsed.data.add_on_ids ?? [],
       };
       if (supabaseAdmin && (await canUseSupabase())) {
-        const { data, error } = await supabaseAdmin
+        let { data, error } = await supabaseAdmin
           .from('products')
           .insert(payload)
           .select('*')
           .single();
+        if (error && isMissingColumnError(error)) {
+          const { add_on_ids: _ignored, ...fallback } = payload;
+          ({ data, error } = await supabaseAdmin
+            .from('products')
+            .insert(fallback)
+            .select('*')
+            .single());
+        }
         if (error) throw error;
         res.status(201).json({
           ...data,
           price: Number(data.price),
           promotion_price: data.promotion_price === null ? null : Number(data.promotion_price),
+          add_on_ids: Array.isArray(data.add_on_ids) ? data.add_on_ids : [],
         });
         return;
       }
@@ -870,17 +1005,27 @@ async function startServer() {
     const { id } = req.params;
     try {
       if (supabaseAdmin && (await canUseSupabase())) {
-        const { data, error } = await supabaseAdmin
+        let { data, error } = await supabaseAdmin
           .from('products')
           .update(parsed.data)
           .eq('id', id)
           .select('*')
           .single();
+        if (error && isMissingColumnError(error)) {
+          const { add_on_ids: _ignored, ...fallback } = parsed.data;
+          ({ data, error } = await supabaseAdmin
+            .from('products')
+            .update(fallback)
+            .eq('id', id)
+            .select('*')
+            .single());
+        }
         if (error) throw error;
         res.json({
           ...data,
           price: Number(data.price),
           promotion_price: data.promotion_price === null ? null : Number(data.promotion_price),
+          add_on_ids: Array.isArray(data.add_on_ids) ? data.add_on_ids : [],
         });
         return;
       }
@@ -1060,6 +1205,152 @@ async function startServer() {
     }
   });
 
+  // Add-Ons CRUD
+  app.get('/api/admin/add-ons', requireAdmin, async (_req, res) => {
+    try {
+      res.json(await getAddOns());
+    } catch (err) {
+      console.error(formatError(err));
+      res.status(500).json({ error: 'Failed to fetch add-ons.' });
+    }
+  });
+
+  app.post('/api/admin/add-ons', requireAdmin, async (req, res) => {
+    const parsed = addOnCreateSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid add-on data.' });
+      return;
+    }
+    try {
+      const payload = {
+        ...parsed.data,
+        extra_price: Number(parsed.data.extra_price.toFixed(2)),
+      };
+      if (supabaseAdmin && (await canUseSupabase())) {
+        const { data, error } = await supabaseAdmin
+          .from('add_ons')
+          .insert(payload)
+          .select('*')
+          .single();
+        if (!error) {
+          res.status(201).json({ ...data, extra_price: Number(data.extra_price || 0) });
+          return;
+        }
+        if (!isMissingTableError(error)) throw error;
+      }
+      const db = readLocalDb();
+      const created: AddOn = { id: crypto.randomUUID(), ...payload };
+      db.add_ons.push(created);
+      writeLocalDb(db);
+      res.status(201).json(created);
+    } catch (err) {
+      console.error(formatError(err));
+      res.status(500).json({ error: 'Failed to create add-on.' });
+    }
+  });
+
+  app.put('/api/admin/add-ons/:id', requireAdmin, async (req, res) => {
+    const parsed = addOnCreateSchema.partial().safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid add-on data.' });
+      return;
+    }
+    const { id } = req.params;
+    try {
+      const payload =
+        parsed.data.extra_price !== undefined
+          ? { ...parsed.data, extra_price: Number(parsed.data.extra_price.toFixed(2)) }
+          : parsed.data;
+      if (supabaseAdmin && (await canUseSupabase())) {
+        const { data, error } = await supabaseAdmin
+          .from('add_ons')
+          .update(payload)
+          .eq('id', id)
+          .select('*')
+          .single();
+        if (!error) {
+          res.json({ ...data, extra_price: Number(data.extra_price || 0) });
+          return;
+        }
+        if (!isMissingTableError(error)) throw error;
+      }
+      const db = readLocalDb();
+      const index = db.add_ons.findIndex((a) => a.id === id);
+      if (index === -1) {
+        res.status(404).json({ error: 'Add-on not found.' });
+        return;
+      }
+      db.add_ons[index] = { ...db.add_ons[index], ...payload };
+      writeLocalDb(db);
+      res.json(db.add_ons[index]);
+    } catch (err) {
+      console.error(formatError(err));
+      res.status(500).json({ error: 'Failed to update add-on.' });
+    }
+  });
+
+  app.patch('/api/admin/add-ons/:id/active', requireAdmin, async (req, res) => {
+    const parsed = z.object({ is_active: z.boolean() }).safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid active status.' });
+      return;
+    }
+    const { id } = req.params;
+    try {
+      if (supabaseAdmin && (await canUseSupabase())) {
+        const { data, error } = await supabaseAdmin
+          .from('add_ons')
+          .update({ is_active: parsed.data.is_active })
+          .eq('id', id)
+          .select('*')
+          .single();
+        if (!error) {
+          res.json({ ...data, extra_price: Number(data.extra_price || 0) });
+          return;
+        }
+        if (!isMissingTableError(error)) throw error;
+      }
+      const db = readLocalDb();
+      const addOn = db.add_ons.find((a) => a.id === id);
+      if (!addOn) {
+        res.status(404).json({ error: 'Add-on not found.' });
+        return;
+      }
+      addOn.is_active = parsed.data.is_active;
+      writeLocalDb(db);
+      res.json(addOn);
+    } catch (err) {
+      console.error(formatError(err));
+      res.status(500).json({ error: 'Failed to update add-on status.' });
+    }
+  });
+
+  app.delete('/api/admin/add-ons/:id', requireAdmin, async (req, res) => {
+    const { id } = req.params;
+    try {
+      if (supabaseAdmin && (await canUseSupabase())) {
+        const { error } = await supabaseAdmin.from('add_ons').delete().eq('id', id);
+        if (!error) {
+          res.json({ ok: true });
+          return;
+        }
+        if (!isMissingTableError(error)) throw error;
+      }
+      const db = readLocalDb();
+      db.add_ons = db.add_ons.filter((a) => a.id !== id);
+      db.products = db.products.map((p) =>
+        Array.isArray(p.add_on_ids)
+          ? { ...p, add_on_ids: p.add_on_ids.filter((aid) => aid !== id) }
+          : p
+      );
+      writeLocalDb(db);
+      res.json({ ok: true });
+    } catch (err) {
+      console.error(formatError(err));
+      res.status(500).json({ error: 'Failed to delete add-on.' });
+    }
+  });
+
   // Orders Management
   app.get('/api/admin/orders', requireAdmin, async (_req, res) => {
     try {
@@ -1145,11 +1436,19 @@ async function startServer() {
         if (parsed.data.is_active) {
           await supabaseAdmin.from('banners').update({ is_active: false }).neq('id', '00000000-0000-0000-0000-000000000000');
         }
-        const { data, error } = await supabaseAdmin
+        let { data, error } = await supabaseAdmin
           .from('banners')
           .insert(parsed.data)
           .select('*')
           .single();
+        if (error && isMissingColumnError(error)) {
+          const { subtitle_kh: _sk, title_kh: _tk, ...fallback } = parsed.data;
+          ({ data, error } = await supabaseAdmin
+            .from('banners')
+            .insert(fallback)
+            .select('*')
+            .single());
+        }
         if (error) throw error;
         res.status(201).json(data);
         return;
@@ -1180,12 +1479,21 @@ async function startServer() {
         if (parsed.data.is_active) {
           await supabaseAdmin.from('banners').update({ is_active: false }).neq('id', id);
         }
-        const { data, error } = await supabaseAdmin
+        let { data, error } = await supabaseAdmin
           .from('banners')
           .update(parsed.data)
           .eq('id', id)
           .select('*')
           .single();
+        if (error && isMissingColumnError(error)) {
+          const { subtitle_kh: _sk, title_kh: _tk, ...fallback } = parsed.data;
+          ({ data, error } = await supabaseAdmin
+            .from('banners')
+            .update(fallback)
+            .eq('id', id)
+            .select('*')
+            .single());
+        }
         if (error) throw error;
         res.json(data);
         return;
@@ -1245,11 +1553,19 @@ async function startServer() {
     }
     try {
       if (supabaseAdmin && (await canUseSupabase())) {
-        const { data, error } = await supabaseAdmin
+        let { data, error } = await supabaseAdmin
           .from('site_settings')
           .upsert({ id: 1, ...parsed.data })
           .select('*')
           .single();
+        if (error && isMissingColumnError(error)) {
+          const { overview_text_kh: _ok, location_text_kh: _lk, ...fallback } = parsed.data;
+          ({ data, error } = await supabaseAdmin
+            .from('site_settings')
+            .upsert({ id: 1, ...fallback })
+            .select('*')
+            .single());
+        }
         if (error) throw error;
         res.json(data);
         return;

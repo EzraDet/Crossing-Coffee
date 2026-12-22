@@ -1,12 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import type { Category, OptionsType, Product } from '../../types';
+import type { AddOn, Category, OptionsType, Product } from '../../types';
+import { useLanguage } from '../../contexts/LanguageContext';
+import { localizedName } from '../../lib/translations';
 import { ImageUploadField } from './ImageUploadField';
 
 interface ProductFormModalProps {
   open: boolean;
   editingProduct: Product | null;
   categories: Category[];
+  addOns: AddOn[];
   onClose: () => void;
   onSave: (payload: Omit<Product, 'id' | 'created_at'>, id?: string) => Promise<void>;
 }
@@ -15,9 +18,11 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   open,
   editingProduct,
   categories,
+  addOns,
   onClose,
   onSave,
 }) => {
+  const { t, lang } = useLanguage();
   const selectableCategories = categories.filter((c) => c.slug !== 'all');
 
   const [nameEn, setNameEn] = useState('');
@@ -28,6 +33,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const [promotionPrice, setPromotionPrice] = useState('');
   const [stock, setStock] = useState('20');
   const [optionsType, setOptionsType] = useState<OptionsType>('sugar_level');
+  const [selectedAddOnIds, setSelectedAddOnIds] = useState<string[]>([]);
   const [imageUrl, setImageUrl] = useState('');
   const [isPublished, setIsPublished] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -49,6 +55,9 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       );
       setStock(String(editingProduct.stock));
       setOptionsType(editingProduct.options_type);
+      setSelectedAddOnIds(
+        Array.isArray(editingProduct.add_on_ids) ? editingProduct.add_on_ids : []
+      );
       setImageUrl(editingProduct.image_url || '');
       setIsPublished(editingProduct.is_published);
     } else {
@@ -60,6 +69,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       setPromotionPrice('');
       setStock('20');
       setOptionsType('sugar_level');
+      setSelectedAddOnIds([]);
       setImageUrl('');
       setIsPublished(true);
     }
@@ -114,6 +124,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             parsedPromo !== null ? Number(parsedPromo.toFixed(2)) : null,
           stock: parsedStock,
           options_type: optionsType,
+          add_on_ids: optionsType === 'add_ons' ? selectedAddOnIds : [],
           image_url: imageUrl.trim(),
           is_published: isPublished,
         },
@@ -141,16 +152,14 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
         <div className="px-6 py-4 border-b border-[#EFEFEF] flex items-center justify-between">
           <div>
             <h2 className="text-base font-bold text-[#171717]">
-              {editingProduct ? 'Edit Product' : 'Add Product'}
+              {editingProduct ? t.editProduct : t.addProduct}
             </h2>
-            <p className="text-xs text-[#737373]">
-              Configure English & Khmer names, category, pricing, and options.
-            </p>
+            <p className="text-xs text-[#737373]">{t.productModalSub}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close modal"
+            aria-label={t.closeDialog}
             className="h-8 w-8 rounded-lg flex items-center justify-center text-[#737373] hover:bg-[#F5F5F5] hover:text-[#171717]"
           >
             <X className="w-4 h-4" />
@@ -161,7 +170,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-[#262626] mb-1.5">
-                English Name
+                {t.labelEnglishName}
               </label>
               <input
                 type="text"
@@ -175,7 +184,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-[#262626] mb-1.5">
-                Khmer Name
+                {t.labelKhmerName}
               </label>
               <input
                 type="text"
@@ -189,13 +198,13 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-[#262626] mb-1.5">
-              Description
+              {t.labelDescription}
             </label>
             <input
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Crafted fresh daily at our coffee bar"
+              placeholder={t.defaultProductDesc}
               className="w-full h-9 px-3 rounded-lg border border-[#E5E5E5] text-xs focus:outline-none focus:border-[#DC2626]"
             />
           </div>
@@ -203,7 +212,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-[#262626] mb-1.5">
-                Category
+                {t.labelCategory}
               </label>
               <select
                 value={categoryId}
@@ -212,7 +221,9 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               >
                 {selectableCategories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
-                    {cat.name_en} {cat.name_kh ? `(${cat.name_kh})` : ''}
+                    {localizedName(cat, lang)}
+                    {lang === 'en' && cat.name_kh ? ` (${cat.name_kh})` : ''}
+                    {lang === 'km' && cat.name_kh ? ` (${cat.name_en})` : ''}
                   </option>
                 ))}
               </select>
@@ -220,23 +231,90 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-[#262626] mb-1.5">
-                Options Type
+                {t.labelOptionsType}
               </label>
               <select
                 value={optionsType}
                 onChange={(e) => setOptionsType(e.target.value as OptionsType)}
                 className="w-full h-9 px-3 rounded-lg border border-[#E5E5E5] bg-white text-xs focus:outline-none focus:border-[#DC2626]"
               >
-                <option value="sugar_level">Sugar Level (0% – 100%)</option>
-                <option value="add_ons">Food Add-ons (Khmer)</option>
+                <option value="sugar_level">{t.optSugarLevel} (0% – 100%)</option>
+                <option value="add_ons">{t.optFoodAddOns}</option>
               </select>
             </div>
           </div>
 
+          {optionsType === 'add_ons' && (
+            <div className="rounded-xl border border-[#EAEAEA] bg-[#FAFAFA] p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[#262626]">
+                  {t.labelProductAddOns}
+                </span>
+                {selectedAddOnIds.length > 0 && (
+                  <span className="text-[11px] font-medium text-[#DC2626]">
+                    {t.addOnsSelectedCount.replace('{count}', String(selectedAddOnIds.length))}
+                  </span>
+                )}
+              </div>
+              {addOns.length === 0 ? (
+                <p className="text-[11px] text-[#737373]">{t.noAddOnsYet}</p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {addOns.map((addon) => {
+                    const checked = selectedAddOnIds.includes(addon.id);
+                    const primary = localizedName(addon, lang);
+                    const extra = Number(addon.extra_price || 0);
+                    return (
+                      <label
+                        key={addon.id}
+                        className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg border text-xs cursor-pointer transition-colors ${
+                          checked
+                            ? 'bg-white border-[#DC2626] text-[#171717]'
+                            : 'bg-white border-[#E5E5E5] text-[#525252] hover:border-[#D4D4D4]'
+                        } ${!addon.is_active ? 'opacity-60' : ''}`}
+                      >
+                        <span className="flex items-center gap-2 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() =>
+                              setSelectedAddOnIds((prev) =>
+                                prev.includes(addon.id)
+                                  ? prev.filter((id) => id !== addon.id)
+                                  : [...prev, addon.id]
+                              )
+                            }
+                            className="h-3.5 w-3.5 rounded border-[#D4D4D4] text-[#DC2626] focus:ring-[#DC2626] shrink-0"
+                          />
+                          <span className="font-khmer font-medium truncate">
+                            {primary}
+                          </span>
+                        </span>
+                        <span className="flex items-center gap-1.5 shrink-0 tabular-nums text-[11px]">
+                          {extra > 0 && (
+                            <span className="font-semibold text-[#D4A373]">
+                              +${extra.toFixed(2)}
+                            </span>
+                          )}
+                          {!addon.is_active && (
+                            <span className="text-[#A3A3A3]">
+                              ({t.statusInactive})
+                            </span>
+                          )}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+              <p className="text-[11px] text-[#737373]">{t.hintProductAddOns}</p>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-semibold text-[#262626] mb-1.5">
-                Price ($)
+                {t.labelPrice}
               </label>
               <input
                 type="number"
@@ -251,7 +329,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-[#262626] mb-1.5">
-                Promotion Price ($)
+                {t.labelPromoPrice}
               </label>
               <input
                 type="number"
@@ -259,14 +337,14 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 step="0.01"
                 value={promotionPrice}
                 onChange={(e) => setPromotionPrice(e.target.value)}
-                placeholder="Optional"
+                placeholder={lang === 'km' ? 'មិនបាច់បំពេញក៏បាន' : 'Optional'}
                 className="w-full h-9 px-3 rounded-lg border border-[#E5E5E5] text-xs tabular-nums focus:outline-none focus:border-[#DC2626]"
               />
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-[#262626] mb-1.5">
-                Stock Quantity
+                {t.labelStock}
               </label>
               <input
                 type="number"
@@ -280,7 +358,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
           </div>
 
           <ImageUploadField
-            label="Product Image"
+            label={t.labelProductImage}
             value={imageUrl}
             onChange={setImageUrl}
           />
@@ -294,7 +372,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 className="h-4 w-4 rounded border-[#D4D4D4] text-[#DC2626] focus:ring-[#DC2626]"
               />
               <span className="text-xs font-medium text-[#262626]">
-                Published on Storefront
+                {t.labelPublishedToggle}
               </span>
             </label>
           </div>
@@ -307,7 +385,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               onClick={onClose}
               className="h-9 px-4 rounded-lg border border-[#E5E5E5] text-xs font-semibold text-[#525252] hover:bg-[#F5F5F5]"
             >
-              Cancel
+              {t.adminCancel}
             </button>
             <button
               type="submit"
@@ -315,10 +393,10 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               className="h-9 px-5 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-xs font-semibold transition-colors"
             >
               {saving
-                ? 'Saving...'
+                ? t.adminSaving
                 : editingProduct
-                  ? 'Save Changes'
-                  : 'Create Product'}
+                  ? t.adminSaveChanges
+                  : t.createProduct}
             </button>
           </div>
         </form>

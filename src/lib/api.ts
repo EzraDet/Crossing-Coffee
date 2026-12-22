@@ -1,4 +1,5 @@
 import type {
+  AddOn,
   AuthStatusResponse,
   Banner,
   Category,
@@ -66,6 +67,7 @@ export const api = {
     quantity: number;
     selected_sugar?: string | null;
     selected_add_ons?: string[];
+    selected_add_on_ids?: string[];
   }): Promise<Order> {
     return request<Order>('/api/orders', {
       method: 'POST',
@@ -170,6 +172,45 @@ export const api = {
   deleteCategory(id: string): Promise<{ ok: boolean }> {
     return request<{ ok: boolean }>(
       `/api/admin/categories/${encodeURIComponent(id)}`,
+      { method: 'DELETE' },
+      true
+    );
+  },
+
+  getAdminAddOns(): Promise<AddOn[]> {
+    return request<AddOn[]>('/api/admin/add-ons', {}, true);
+  },
+
+  createAddOn(addOn: Omit<AddOn, 'id'>): Promise<AddOn> {
+    return request<AddOn>(
+      '/api/admin/add-ons',
+      { method: 'POST', body: JSON.stringify(addOn) },
+      true
+    );
+  },
+
+  updateAddOn(
+    id: string,
+    addOn: Partial<Omit<AddOn, 'id'>>
+  ): Promise<AddOn> {
+    return request<AddOn>(
+      `/api/admin/add-ons/${encodeURIComponent(id)}`,
+      { method: 'PUT', body: JSON.stringify(addOn) },
+      true
+    );
+  },
+
+  toggleAddOnActive(id: string, is_active: boolean): Promise<AddOn> {
+    return request<AddOn>(
+      `/api/admin/add-ons/${encodeURIComponent(id)}/active`,
+      { method: 'PATCH', body: JSON.stringify({ is_active }) },
+      true
+    );
+  },
+
+  deleteAddOn(id: string): Promise<{ ok: boolean }> {
+    return request<{ ok: boolean }>(
+      `/api/admin/add-ons/${encodeURIComponent(id)}`,
       { method: 'DELETE' },
       true
     );

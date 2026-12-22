@@ -23,6 +23,16 @@
     font-family: "Kantumruy Pro", "Plus Jakarta Sans", sans-serif;
   }
 
+  html.lang-km,
+  html.lang-km body {
+    font-family: "Kantumruy Pro", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  }
+
+  html.lang-km .font-editorial {
+    font-family: "Kantumruy Pro", "Playfair Display", Georgia, serif;
+    font-style: normal;
+  }
+
   .font-editorial {
     font-family: "Playfair Display", Georgia, serif;
   }

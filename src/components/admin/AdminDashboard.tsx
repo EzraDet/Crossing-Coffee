@@ -16,9 +16,11 @@ import {
   Settings,
   ShoppingBag,
   Trash2,
+  UtensilsCrossed,
   X,
 } from 'lucide-react';
 import type {
+  AddOn,
   Banner,
   Category,
   DashboardSummary,
@@ -28,9 +30,13 @@ import type {
   SiteSettings,
 } from '../../types';
 import { api, setAdminToken } from '../../lib/api';
+import { useLanguage } from '../../contexts/LanguageContext';
+import { localizedName } from '../../lib/translations';
+import { LanguageSwitcher } from '../LanguageSwitcher';
 import { ProductImage } from '../ProductImage';
 import { ProductFormModal } from './ProductFormModal';
 import {
+  AddOnsView,
   BannersView,
   CategoriesView,
   MigrationView,
@@ -42,6 +48,7 @@ export type AdminTab =
   | 'overview'
   | 'products'
   | 'categories'
+  | 'add-ons'
   | 'orders'
   | 'banners'
   | 'settings'
@@ -55,14 +62,15 @@ interface AdminDashboardProps {
   onDataMutated: () => void;
 }
 
-const NAV_ITEMS: { id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: 'overview', label: 'Overview', icon: LayoutGrid },
-  { id: 'products', label: 'Products', icon: Package },
-  { id: 'categories', label: 'Categories', icon: FolderTree },
-  { id: 'orders', label: 'Orders', icon: ShoppingBag },
-  { id: 'banners', label: 'Banners', icon: ImageIcon },
-  { id: 'settings', label: 'Store Settings', icon: Settings },
-  { id: 'migration', label: 'Migration', icon: ArrowLeftRight },
+const NAV_ITEMS: { id: AdminTab; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: 'overview', icon: LayoutGrid },
+  { id: 'products', icon: Package },
+  { id: 'categories', icon: FolderTree },
+  { id: 'add-ons', icon: UtensilsCrossed },
+  { id: 'orders', icon: ShoppingBag },
+  { id: 'banners', icon: ImageIcon },
+  { id: 'settings', icon: Settings },
+  { id: 'migration', icon: ArrowLeftRight },
 ];
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
@@ -72,12 +80,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onSignedOut,
   onDataMutated,
 }) => {
+  const { t, lang } = useLanguage();
   const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [addOns, setAddOns] = useState<AddOn[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
   const [settings, setSettings] = useState<SiteSettings | null>(null);
@@ -99,17 +109,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setLoading(true);
     setError(null);
     try {
-      const [dashRes, prodRes, catRes, ordRes, banRes, setRes] = await Promise.all([
-        api.getDashboard(),
-        api.getAdminProducts(),
-        api.getAdminCategories(),
-        api.getAdminOrders(),
-        api.getAdminBanners(),
-        api.getAdminSettings(),
-      ]);
+      const [dashRes, prodRes, catRes, addOnRes, ordRes, banRes, setRes] =
+        await Promise.all([
+          api.getDashboard(),
+          api.getAdminProducts(),
+          api.getAdminCategories(),
+          api.getAdminAddOns(),
+          api.getAdminOrders(),
+          api.getAdminBanners(),
+          api.getAdminSettings(),
+        ]);
       setSummary(dashRes);
       setProducts(prodRes);
       setCategories(catRes);
+      setAddOns(addOnRes);
       setOrders(ordRes);
       setBanners(banRes);
       setSettings(setRes);
@@ -189,34 +202,33 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   const pageMeta: Record<AdminTab, { title: string; subtitle: string }> = {
-    overview: {
-      title: 'Overview',
-      subtitle: 'Monitor incoming quick orders, revenue, and menu catalog health.',
-    },
-    products: {
-      title: 'Products',
-      subtitle: 'Manage coffee, drinks, food items, stock quantities, pricing, and options.',
-    },
-    categories: {
-      title: 'Categories',
-      subtitle: 'Organize menu categories with English & Khmer names and display order.',
-    },
-    orders: {
-      title: 'Orders',
-      subtitle: 'Track customer orders, sugar levels, food add-ons, and fulfillment status.',
-    },
-    banners: {
-      title: 'Banners',
-      subtitle: 'Customize the storefront hero subtitle, title, and background imagery.',
-    },
-    settings: {
-      title: 'Store Settings',
-      subtitle: 'Edit shop name, logo, navbar links, footer content, and contact channels.',
-    },
-    migration: {
-      title: 'Migration',
-      subtitle: 'Supabase SQL schema, RLS policies, and coffee-assets storage setup script.',
-    },
+    overview: { title: t.tabOverview, subtitle: t.subOverview },
+    products: { title: t.tabProducts, subtitle: t.subProducts },
+    categories: { title: t.tabCategories, subtitle: t.subCategories },
+    'add-ons': { title: t.tabAddOns, subtitle: t.subAddOns },
+    orders: { title: t.tabOrders, subtitle: t.subOrders },
+    banners: { title: t.tabBanners, subtitle: t.subBanners },
+    settings: { title: t.tabSettings, subtitle: t.subSettings },
+    migration: { title: t.tabMigration, subtitle: t.subMigration },
+  };
+
+  const orderStatusLabel = (status: OrderStatus): string => {
+    switch (status) {
+      case 'pending':
+        return t.orderPending;
+      case 'preparing':
+        return t.orderPreparing;
+      case 'completed':
+        return t.orderCompleted;
+      case 'cancelled':
+        return t.orderCancelled;
+    }
+  };
+
+  const statusFilterLabel = (s: 'all' | 'published' | 'unpublished'): string => {
+    if (s === 'published') return t.statusPublished;
+    if (s === 'unpublished') return t.statusUnpublished;
+    return t.statusAll;
   };
 
   return (
@@ -229,12 +241,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               CC
             </div>
             <span className="text-sm font-bold text-[#171717] truncate">
-              Crossing Coffee Admin
+              {t.adminBrand}
             </span>
           </div>
 
           <nav className="p-3 space-y-1">
-            {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+            {NAV_ITEMS.map(({ id, icon: Icon }) => {
               const active = activeTab === id;
               return (
                 <button
@@ -248,7 +260,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
-                  <span>{label}</span>
+                  <span>{pageMeta[id].title}</span>
                 </button>
               );
             })}
@@ -262,7 +274,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs font-medium text-[#525252] hover:bg-[#F5F5F5] hover:text-[#171717] transition-colors"
           >
             <ExternalLink className="w-4 h-4 shrink-0" />
-            <span>View Storefront</span>
+            <span>{t.adminViewStorefront}</span>
           </button>
           <button
             type="button"
@@ -270,7 +282,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs font-medium text-[#525252] hover:bg-[#FEF2F2] hover:text-[#DC2626] transition-colors"
           >
             <LogOut className="w-4 h-4 shrink-0" />
-            <span>Sign Out</span>
+            <span>{t.adminSignOut}</span>
           </button>
         </div>
       </aside>
@@ -291,7 +303,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div className="h-8 w-8 rounded-lg bg-[#DC2626] text-white font-bold text-xs flex items-center justify-center">
                     CC
                   </div>
-                  <span className="text-sm font-bold text-[#171717]">Admin</span>
+                  <span className="text-sm font-bold text-[#171717] truncate">
+                    {t.adminBrand}
+                  </span>
                 </div>
                 <button
                   type="button"
@@ -302,7 +316,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </button>
               </div>
               <nav className="p-3 space-y-1">
-                {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+                {NAV_ITEMS.map(({ id, icon: Icon }) => {
                   const active = activeTab === id;
                   return (
                     <button
@@ -316,7 +330,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       }`}
                     >
                       <Icon className="w-4 h-4" />
-                      <span>{label}</span>
+                      <span>{pageMeta[id].title}</span>
                     </button>
                   );
                 })}
@@ -329,7 +343,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs font-medium text-[#525252]"
               >
                 <ExternalLink className="w-4 h-4" />
-                <span>View Storefront</span>
+                <span>{t.adminViewStorefront}</span>
               </button>
               <button
                 type="button"
@@ -337,7 +351,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs font-medium text-[#525252]"
               >
                 <LogOut className="w-4 h-4" />
-                <span>Sign Out</span>
+                <span>{t.adminSignOut}</span>
               </button>
             </div>
           </aside>
@@ -367,19 +381,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           </div>
 
-          {activeTab === 'products' && (
-            <button
-              type="button"
-              onClick={() => {
-                setEditingProduct(null);
-                setProductModalOpen(true);
-              }}
-              className="h-9 px-4 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Add Product
-            </button>
-          )}
+          <div className="flex items-center gap-3 shrink-0">
+            <LanguageSwitcher variant="light" />
+            {activeTab === 'products' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingProduct(null);
+                  setProductModalOpen(true);
+                }}
+                className="h-9 px-4 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                {t.addProduct}
+              </button>
+            )}
+          </div>
         </header>
 
         {/* Body Viewport */}
@@ -402,25 +419,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div className="space-y-6">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="bg-white border border-[#EAEAEA] rounded-xl p-5">
-                      <p className="text-xs font-medium text-[#737373]">Total Orders</p>
+                      <p className="text-xs font-medium text-[#737373]">{t.kpiTotalOrders}</p>
                       <p className="mt-2 text-2xl font-bold text-[#171717] tabular-nums">
                         {summary.totalOrders}
                       </p>
                     </div>
                     <div className="bg-white border border-[#EAEAEA] rounded-xl p-5">
-                      <p className="text-xs font-medium text-[#737373]">Revenue</p>
+                      <p className="text-xs font-medium text-[#737373]">{t.kpiRevenue}</p>
                       <p className="mt-2 text-2xl font-bold text-[#171717] tabular-nums">
                         ${summary.revenue.toFixed(2)}
                       </p>
                     </div>
                     <div className="bg-white border border-[#EAEAEA] rounded-xl p-5">
-                      <p className="text-xs font-medium text-[#737373]">Total Products</p>
+                      <p className="text-xs font-medium text-[#737373]">{t.kpiTotalProducts}</p>
                       <p className="mt-2 text-2xl font-bold text-[#171717] tabular-nums">
                         {summary.totalProducts}
                       </p>
                     </div>
                     <div className="bg-white border border-[#EAEAEA] rounded-xl p-5">
-                      <p className="text-xs font-medium text-[#737373]">Pending Orders</p>
+                      <p className="text-xs font-medium text-[#737373]">{t.kpiPendingOrders}</p>
                       <p className="mt-2 text-2xl font-bold text-[#DC2626] tabular-nums">
                         {summary.pendingOrders}
                       </p>
@@ -429,28 +446,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                   <div className="bg-white border border-[#EAEAEA] rounded-xl overflow-hidden">
                     <div className="px-5 py-4 border-b border-[#F2F2F2] flex items-center justify-between">
-                      <h2 className="text-sm font-bold text-[#171717]">Recent Orders</h2>
+                      <h2 className="text-sm font-bold text-[#171717]">{t.recentOrders}</h2>
                       <button
                         type="button"
                         onClick={() => selectTab('orders')}
                         className="text-xs font-medium text-[#DC2626] hover:underline"
                       >
-                        View all orders
+                        {t.viewAllOrders}
                       </button>
                     </div>
                     {summary.recentOrders.length === 0 ? (
                       <div className="py-12 text-center text-xs text-[#737373]">
-                        No orders yet.
+                        {t.noOrdersYet}
                       </div>
                     ) : (
                       <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse">
                           <thead>
                             <tr className="border-b border-[#F2F2F2] text-[11px] font-semibold text-[#737373]">
-                              <th className="py-3 px-5">Customer</th>
-                              <th className="py-3 px-4">Item</th>
-                              <th className="py-3 px-4">Status</th>
-                              <th className="py-3 px-5 text-right">Total</th>
+                              <th className="py-3 px-5">{t.colCustomer}</th>
+                              <th className="py-3 px-4">{t.itemLabel}</th>
+                              <th className="py-3 px-4">{t.colStatus}</th>
+                              <th className="py-3 px-5 text-right">{t.total}</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-[#F5F5F5] text-xs">
@@ -463,11 +480,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   </span>
                                 </td>
                                 <td className="py-3.5 px-4 font-khmer text-[#525252]">
-                                  {order.items[0]?.product_name} ×{' '}
-                                  {order.items[0]?.quantity}
+                                  {lang === 'km' && order.items[0]?.product_name_kh
+                                    ? order.items[0].product_name_kh
+                                    : order.items[0]?.product_name}{' '}
+                                  × {order.items[0]?.quantity}
                                 </td>
-                                <td className="py-3.5 px-4 capitalize text-[#525252]">
-                                  {order.status}
+                                <td className="py-3.5 px-4 text-[#525252]">
+                                  {orderStatusLabel(order.status)}
                                 </td>
                                 <td className="py-3.5 px-5 text-right font-semibold tabular-nums text-[#171717]">
                                   ${Number(order.total_amount).toFixed(2)}
@@ -493,7 +512,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Search products by English or Khmer name..."
+                        placeholder={t.searchProductsPlaceholder}
                         className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#FAFAFA] border border-[#ECECEC] text-xs text-[#171717] placeholder:text-[#A3A3A3] focus:outline-none focus:bg-white focus:border-[#D4D4D4]"
                       />
                     </div>
@@ -503,12 +522,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       onChange={(e) => setCategoryFilter(e.target.value)}
                       className="h-9 px-3 rounded-lg border border-[#ECECEC] bg-white text-xs font-medium text-[#262626] focus:outline-none focus:border-[#D4D4D4]"
                     >
-                      <option value="all">All Categories</option>
+                      <option value="all">{t.allCategories}</option>
                       {categories
                         .filter((c) => c.slug !== 'all')
                         .map((cat) => (
                           <option key={cat.id} value={cat.id}>
-                            {cat.name_en}
+                            {localizedName(cat, lang)}
                           </option>
                         ))}
                     </select>
@@ -519,13 +538,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           key={status}
                           type="button"
                           onClick={() => setStatusFilter(status)}
-                          className={`px-3 py-1 rounded-md text-xs font-medium capitalize transition-colors whitespace-nowrap ${
+                          className={`px-3 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                             statusFilter === status
                               ? 'bg-white text-[#171717] shadow-sm'
                               : 'text-[#525252] hover:text-[#171717]'
                           }`}
                         >
-                          {status}
+                          {statusFilterLabel(status)}
                         </button>
                       ))}
                     </div>
@@ -535,19 +554,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div className="bg-white border border-[#EAEAEA] rounded-xl overflow-hidden">
                     {filteredProducts.length === 0 ? (
                       <div className="py-16 text-center text-xs text-[#737373]">
-                        No matching products found.
+                        {t.noMatchingProducts}
                       </div>
                     ) : (
                       <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse">
                           <thead>
                             <tr className="border-b border-[#F0F0F0] text-[11px] font-semibold text-[#737373]">
-                              <th className="py-3.5 px-5">Product</th>
-                              <th className="py-3.5 px-4">Category</th>
-                              <th className="py-3.5 px-4 text-right">Stock</th>
-                              <th className="py-3.5 px-4 text-right">Price</th>
-                              <th className="py-3.5 px-4">Visibility</th>
-                              <th className="py-3.5 px-5 text-right">Actions</th>
+                              <th className="py-3.5 px-5">{t.colProduct}</th>
+                              <th className="py-3.5 px-4">{t.colCategory}</th>
+                              <th className="py-3.5 px-4 text-right">{t.colStock}</th>
+                              <th className="py-3.5 px-4 text-right">{t.colPrice}</th>
+                              <th className="py-3.5 px-4">{t.colVisibility}</th>
+                              <th className="py-3.5 px-5 text-right">{t.colActions}</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-[#F2F2F2] text-xs">
@@ -556,6 +575,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               const hasPromo =
                                 product.promotion_price !== null &&
                                 product.promotion_price < product.price;
+                              const primaryName = localizedName(product, lang);
+                              const secondaryName =
+                                lang === 'km' ? product.name_en : product.name_kh;
                               return (
                                 <tr
                                   key={product.id}
@@ -566,7 +588,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                       <div className="h-11 w-11 rounded-lg overflow-hidden bg-[#F5F5F5] border border-[#EAEAEA] shrink-0">
                                         <ProductImage
                                           src={product.image_url}
-                                          alt={product.name_en}
+                                          alt={primaryName}
                                           fallbackType={
                                             product.options_type === 'add_ons'
                                               ? 'food'
@@ -577,19 +599,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                       </div>
                                       <div className="min-w-0">
                                         <div className="font-semibold text-[#171717] truncate">
-                                          {product.name_en}
+                                          {primaryName}
                                         </div>
                                         <div className="text-[11px] text-[#737373] font-khmer truncate">
-                                          {product.name_kh || product.name_en} ·{' '}
+                                          {secondaryName && secondaryName !== primaryName
+                                            ? `${secondaryName} · `
+                                            : ''}
                                           {product.options_type === 'sugar_level'
-                                            ? 'Sugar Level'
-                                            : 'Food Add-ons'}
+                                            ? t.optSugarLevel
+                                            : t.optFoodAddOns}
                                         </div>
                                       </div>
                                     </div>
                                   </td>
                                   <td className="py-3.5 px-4 text-[#525252]">
-                                    {cat?.name_en || '—'}
+                                    {cat ? localizedName(cat, lang) : '—'}
                                   </td>
                                   <td className="py-3.5 px-4 text-right tabular-nums text-[#262626] font-medium">
                                     {product.stock}
@@ -625,7 +649,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                       ) : (
                                         <EyeOff className="w-3 h-3" />
                                       )}
-                                      {product.is_published ? 'Published' : 'Unpublished'}
+                                      {product.is_published
+                                        ? t.statusPublished
+                                        : t.statusUnpublished}
                                     </button>
                                   </td>
                                   <td className="py-3.5 px-5">
@@ -686,6 +712,33 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   }}
                   onDelete={async (id) => {
                     await api.deleteCategory(id);
+                    await loadAll();
+                    onDataMutated();
+                  }}
+                />
+              )}
+
+              {/* ADD-ONS TAB */}
+              {activeTab === 'add-ons' && (
+                <AddOnsView
+                  addOns={addOns}
+                  onCreate={async (payload) => {
+                    await api.createAddOn(payload);
+                    await loadAll();
+                    onDataMutated();
+                  }}
+                  onUpdate={async (id, payload) => {
+                    await api.updateAddOn(id, payload);
+                    await loadAll();
+                    onDataMutated();
+                  }}
+                  onToggleActive={async (id, is_active) => {
+                    await api.toggleAddOnActive(id, is_active);
+                    await loadAll();
+                    onDataMutated();
+                  }}
+                  onDelete={async (id) => {
+                    await api.deleteAddOn(id);
                     await loadAll();
                     onDataMutated();
                   }}
@@ -758,6 +811,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         open={productModalOpen}
         editingProduct={editingProduct}
         categories={categories}
+        addOns={addOns}
         onClose={() => {
           setProductModalOpen(false);
           setEditingProduct(null);

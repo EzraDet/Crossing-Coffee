@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Lock } from 'lucide-react';
 import { api, setAdminToken } from '../lib/api';
+import { useLanguage } from '../contexts/LanguageContext';
+import { LanguageSwitcher } from './LanguageSwitcher';
 
 interface AdminAuthGateProps {
   setupRequired: boolean;
@@ -13,6 +15,7 @@ export const AdminAuthGate: React.FC<AdminAuthGateProps> = ({
   onAuthenticated,
   onBackToStore,
 }) => {
+  const { t, lang } = useLanguage();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -24,11 +27,17 @@ export const AdminAuthGate: React.FC<AdminAuthGateProps> = ({
 
     if (setupRequired) {
       if (password.length < 6) {
-        setError('Please choose a password with at least 6 characters.');
+        setError(
+          lang === 'km'
+            ? 'សូមជ្រើសរើសពាក្យសម្ងាត់យ៉ាងតិច 6 តួអក្សរ។'
+            : 'Please choose a password with at least 6 characters.'
+        );
         return;
       }
       if (password !== confirmPassword) {
-        setError('Passwords do not match.');
+        setError(
+          lang === 'km' ? 'ពាក្យសម្ងាត់មិនត្រូវគ្នាទេ។' : 'Passwords do not match.'
+        );
         return;
       }
     }
@@ -41,7 +50,13 @@ export const AdminAuthGate: React.FC<AdminAuthGateProps> = ({
       setAdminToken(res.token);
       onAuthenticated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign-in failed.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : lang === 'km'
+            ? 'ការចូលប្រើបានបរាជ័យ។'
+            : 'Sign-in failed.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -50,31 +65,32 @@ export const AdminAuthGate: React.FC<AdminAuthGateProps> = ({
   return (
     <div className="min-h-screen bg-[#FAFAFA] flex flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-md bg-white border border-[#EAEAEA] rounded-2xl p-8 shadow-sm">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="h-9 w-9 rounded-lg bg-[#DC2626] text-white font-bold text-sm flex items-center justify-center">
-            CC
+        <div className="flex items-start justify-between gap-3 mb-6">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="h-9 w-9 rounded-lg bg-[#DC2626] text-white font-bold text-sm flex items-center justify-center shrink-0">
+              CC
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-[#171717] truncate">
+                {t.adminBrand}
+              </p>
+              <p className="text-xs text-[#737373]">
+                {setupRequired ? t.authFirstTime : t.authSignInPrompt}
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="text-sm font-bold text-[#171717]">Crossing Coffee Admin</p>
-            <p className="text-xs text-[#737373]">
-              {setupRequired ? 'First-time setup' : 'Sign in to manage your store'}
-            </p>
-          </div>
+          <LanguageSwitcher variant="light" />
         </div>
 
         <div className="flex items-center gap-2 text-xs text-[#525252] bg-[#F7F7F7] border border-[#ECECEC] rounded-lg px-3 py-2.5 mb-5">
           <Lock className="w-3.5 h-3.5 text-[#737373] shrink-0" />
-          <span>
-            {setupRequired
-              ? 'Create your admin password to unlock menu, orders, and store settings.'
-              : 'Enter your admin password to access the dashboard.'}
-          </span>
+          <span>{setupRequired ? t.authSetupDesc : t.authLoginDesc}</span>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-semibold text-[#262626] mb-1.5">
-              {setupRequired ? 'New Admin Password' : 'Admin Password'}
+              {setupRequired ? t.authNewPassword : t.authPassword}
             </label>
             <input
               type="password"
@@ -82,7 +98,15 @@ export const AdminAuthGate: React.FC<AdminAuthGateProps> = ({
               autoFocus
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={setupRequired ? 'Minimum 6 characters' : 'Enter password'}
+              placeholder={
+                setupRequired
+                  ? lang === 'km'
+                    ? 'យ៉ាងតិច 6 តួអក្សរ'
+                    : 'Minimum 6 characters'
+                  : lang === 'km'
+                    ? 'បញ្ចូលពាក្យសម្ងាត់'
+                    : 'Enter password'
+              }
               className="w-full h-10 px-3 rounded-lg border border-[#E5E5E5] text-sm text-[#171717] focus:outline-none focus:border-[#DC2626] focus:ring-1 focus:ring-[#DC2626]"
             />
           </div>
@@ -90,14 +114,16 @@ export const AdminAuthGate: React.FC<AdminAuthGateProps> = ({
           {setupRequired && (
             <div>
               <label className="block text-xs font-semibold text-[#262626] mb-1.5">
-                Confirm Password
+                {t.authConfirmPassword}
               </label>
               <input
                 type="password"
                 required
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Re-enter password"
+                placeholder={
+                  lang === 'km' ? 'បញ្ចូលពាក្យសម្ងាត់ម្តងទៀត' : 'Re-enter password'
+                }
                 className="w-full h-10 px-3 rounded-lg border border-[#E5E5E5] text-sm text-[#171717] focus:outline-none focus:border-[#DC2626] focus:ring-1 focus:ring-[#DC2626]"
               />
             </div>
@@ -113,12 +139,10 @@ export const AdminAuthGate: React.FC<AdminAuthGateProps> = ({
             className="w-full h-10 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
           >
             {submitting
-              ? setupRequired
-                ? 'Saving Password...'
-                : 'Signing In...'
+              ? t.adminSaving
               : setupRequired
-                ? 'Set Password & Continue'
-                : 'Sign In'}
+                ? t.authSetPasswordBtn
+                : t.authSignInBtn}
           </button>
         </form>
 
@@ -128,7 +152,7 @@ export const AdminAuthGate: React.FC<AdminAuthGateProps> = ({
           className="mt-5 w-full flex items-center justify-center gap-1.5 text-xs font-medium text-[#525252] hover:text-[#171717] transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          Back to Storefront
+          {t.authBackToStore}
         </button>
       </div>
     </div>

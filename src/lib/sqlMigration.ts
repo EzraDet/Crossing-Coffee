@@ -33,11 +33,24 @@ create table if not exists public.products (
   stock integer not null default 0 check (stock >= 0),
   is_published boolean not null default true,
   options_type text not null default 'sugar_level' check (options_type in ('sugar_level', 'add_ons')),
+  add_on_ids jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now()
 );
 
+alter table public.products add column if not exists add_on_ids jsonb not null default '[]'::jsonb;
+
 create index if not exists idx_products_category on public.products(category_id);
 create index if not exists idx_products_published on public.products(is_published);
+
+-- Add-Ons (dynamic food add-ons with optional extra price)
+create table if not exists public.add_ons (
+  id uuid primary key default gen_random_uuid(),
+  name_en text not null,
+  name_kh text not null default '',
+  extra_price numeric(10,2) not null default 0 check (extra_price >= 0),
+  is_active boolean not null default true,
+  sort_order integer not null default 0
+);
 
 -- Orders
 create table if not exists public.orders (
@@ -59,7 +72,9 @@ create index if not exists idx_orders_created on public.orders(created_at desc);
 create table if not exists public.banners (
   id uuid primary key default gen_random_uuid(),
   subtitle text not null default 'Welcome to',
+  subtitle_kh text not null default 'សូមស្វាគមន៍មកកាន់',
   title text not null default 'CROSSING COFFEE',
+  title_kh text not null default 'ក្រស៊ីង កាហ្វេ',
   image_url text not null default '',
   is_active boolean not null default false
 );
@@ -71,20 +86,29 @@ create table if not exists public.site_settings (
   logo_url text not null default '',
   nav_links jsonb not null default '[{"label":"HOME","href":"#home"},{"label":"MENU","href":"#menu"},{"label":"CONTACT","href":"#contact"}]'::jsonb,
   overview_text text not null default 'Crossing Coffee is a welcoming local coffee bar serving handcrafted espresso, refreshing iced drinks, and freshly prepared Cambodian dishes every morning.',
+  overview_text_kh text not null default 'Crossing Coffee គឺជាហាងកាហ្វេក្នុងស្រុកដ៏កក់ក្តៅ ដែលបម្រើកាហ្វេអេសប្រេសសូ ភេសជ្ជៈត្រជាក់ និងអាហារខ្មែរស្រស់ៗរៀងរាល់ព្រឹក។',
   contact_email text not null default 'hello@crossingcoffee.com',
   opening_hours text not null default E'Mon–Fri: 6:30 AM – 8:00 PM\\nSat–Sun: 7:00 AM – 9:00 PM',
   contact_phones text not null default '012 345 678 / 098 765 432',
   location_text text not null default E'Crossing Coffee, Cambodia\\nStreet 271, Toul Kork, Phnom Penh\\nOrder ahead for fast pickup or local delivery.',
+  location_text_kh text not null default E'Crossing Coffee កម្ពុជា\\nផ្លូវ 271 សង្កាត់ទួលគោក រាជធានីភ្នំពេញ\\nកម្ម៉ង់ជាមុនសម្រាប់មកយកផ្ទាល់ ឬដឹកជញ្ជូន។',
   copyright_text text not null default '© 2026 CROSSING COFFEE. All rights reserved.',
   telegram_link text not null default 'https://t.me/crossingcoffee',
   messenger_link text not null default 'https://m.me/crossingcoffee'
 );
+
+-- Safe bilingual column upgrades for existing installations
+alter table public.banners add column if not exists subtitle_kh text not null default 'សូមស្វាគមន៍មកកាន់';
+alter table public.banners add column if not exists title_kh text not null default 'ក្រស៊ីង កាហ្វេ';
+alter table public.site_settings add column if not exists overview_text_kh text not null default '';
+alter table public.site_settings add column if not exists location_text_kh text not null default '';
 
 -- ============================================================
 -- 2. ROW LEVEL SECURITY (RLS) & POLICIES
 -- ============================================================
 alter table public.categories enable row level security;
 alter table public.products enable row level security;
+alter table public.add_ons enable row level security;
 alter table public.orders enable row level security;
 alter table public.banners enable row level security;
 alter table public.site_settings enable row level security;
@@ -94,6 +118,11 @@ drop policy if exists "Public can read categories" on public.categories;
 create policy "Public can read categories"
   on public.categories for select
   using (true);
+
+drop policy if exists "Public can read active add_ons" on public.add_ons;
+create policy "Public can read active add_ons"
+  on public.add_ons for select
+  using (is_active = true or auth.role() = 'authenticated');
 
 drop policy if exists "Public can read published products" on public.products;
 create policy "Public can read published products"
@@ -128,6 +157,12 @@ create policy "Admin manages categories"
 drop policy if exists "Admin manages products" on public.products;
 create policy "Admin manages products"
   on public.products for all
+  using (auth.role() = 'authenticated')
+  with check (auth.role() = 'authenticated');
+
+drop policy if exists "Admin manages add_ons" on public.add_ons;
+create policy "Admin manages add_ons"
+  on public.add_ons for all
   using (auth.role() = 'authenticated')
   with check (auth.role() = 'authenticated');
 
@@ -167,6 +202,12 @@ insert into public.categories (id, name_en, name_kh, slug, icon, sort_order) val
   ('11111111-1111-4111-8111-111111111102', 'Drink', 'ភេសជ្ជៈ', 'drink', 'cup', 1),
   ('11111111-1111-4111-8111-111111111103', 'Coffee', 'កាហ្វេ', 'coffee', 'coffee', 2),
   ('11111111-1111-4111-8111-111111111104', 'Food', 'អាហារ', 'food', 'utensils', 3)
+on conflict (id) do nothing;
+
+insert into public.add_ons (id, name_en, name_kh, extra_price, is_active, sort_order) values
+  ('55555555-5555-4555-8555-555555555501', 'Soup Broth', 'ទឹកស៊ុប', 0.00, true, 0),
+  ('55555555-5555-4555-8555-555555555502', 'Clear Soup', 'ស៊ុប', 0.00, true, 1),
+  ('55555555-5555-4555-8555-555555555503', 'Extra Vegetables', 'បន្លែថែម', 0.00, true, 2)
 on conflict (id) do nothing;
 
 insert into public.products (
@@ -278,8 +319,8 @@ insert into public.orders (
   )
 on conflict (id) do nothing;
 
-insert into public.banners (id, subtitle, title, image_url, is_active) values
-  ('44444444-4444-4444-8444-444444444401', 'Welcome to', 'CROSSING COFFEE', '', true)
+insert into public.banners (id, subtitle, subtitle_kh, title, title_kh, image_url, is_active) values
+  ('44444444-4444-4444-8444-444444444401', 'Welcome to', 'សូមស្វាគមន៍មកកាន់', 'CROSSING COFFEE', 'ក្រស៊ីង កាហ្វេ', '', true)
 on conflict (id) do nothing;
 
 insert into public.site_settings (id) values (1)

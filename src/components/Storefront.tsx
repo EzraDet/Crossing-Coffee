@@ -1,14 +1,18 @@
 import React, { useMemo, useState } from 'react';
 import { Coffee } from 'lucide-react';
-import type { Banner, Category, Product, SiteSettings } from '../types';
+import type { AddOn, Banner, Category, Product, SiteSettings } from '../types';
 import { safeExternalUrl } from '../lib/api';
+import { localizedName, translateNavLabel } from '../lib/translations';
+import { useLanguage } from '../contexts/LanguageContext';
 import { CategoryIcon } from './CategoryIcon';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import { ProductImage } from './ProductImage';
 import { ProductModal } from './ProductModal';
 
 interface StorefrontProps {
   categories: Category[];
   products: Product[];
+  addOns: AddOn[];
   banner: Banner | null;
   settings: SiteSettings;
   loading: boolean;
@@ -18,11 +22,13 @@ interface StorefrontProps {
 export const Storefront: React.FC<StorefrontProps> = ({
   categories,
   products,
+  addOns,
   banner,
   settings,
   loading,
   onNavigateAdmin,
 }) => {
+  const { lang, t, isKhmer } = useLanguage();
   const [activeCategorySlug, setActiveCategorySlug] = useState<string>('all');
   const [activeNav, setActiveNav] = useState<string>('HOME');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -39,7 +45,6 @@ export const Storefront: React.FC<StorefrontProps> = ({
   }, [categories]);
 
   const filteredSections = useMemo(() => {
-    const drinkCoffeeSlugs = new Set(['drink', 'coffee']);
     const isFood = (p: Product) => {
       const cat = categoryById.get(p.category_id);
       return p.options_type === 'add_ons' || cat?.slug === 'food';
@@ -49,8 +54,8 @@ export const Storefront: React.FC<StorefrontProps> = ({
       const drinks = products.filter((p) => !isFood(p));
       const food = products.filter((p) => isFood(p));
       const sections: { title: string; items: Product[] }[] = [];
-      if (drinks.length > 0) sections.push({ title: 'COFFEE & DRINK', items: drinks });
-      if (food.length > 0) sections.push({ title: 'FOOD', items: food });
+      if (drinks.length > 0) sections.push({ title: t.sectionCoffeeDrink, items: drinks });
+      if (food.length > 0) sections.push({ title: t.sectionFood, items: food });
       return sections;
     }
 
@@ -58,11 +63,10 @@ export const Storefront: React.FC<StorefrontProps> = ({
     if (!activeCat) return [];
 
     const matched = products.filter((p) => p.category_id === activeCat.id);
-    const title = drinkCoffeeSlugs.has(activeCat.slug)
-      ? activeCat.name_en.toUpperCase()
-      : activeCat.name_en.toUpperCase();
+    const label = localizedName(activeCat, lang);
+    const title = isKhmer ? label : label.toUpperCase();
     return [{ title, items: matched }];
-  }, [activeCategorySlug, categories, categoryById, products]);
+  }, [activeCategorySlug, categories, categoryById, products, lang, isKhmer, t]);
 
   const scrollToSection = (sectionId: string, label: string) => {
     setActiveNav(label);
@@ -112,44 +116,47 @@ export const Storefront: React.FC<StorefrontProps> = ({
             </span>
           </a>
 
-          {/* Navigation Links */}
-          <nav className="hidden md:flex items-center gap-7">
-            {navLinks.map((link) => {
-              const isActive = activeNav.toUpperCase() === link.label.toUpperCase();
-              const isAnchor = link.href.startsWith('#');
-              return (
-                <a
-                  key={link.label}
-                  href={isAnchor ? link.href : safeExternalUrl(link.href)}
-                  onClick={(e) => {
-                    if (isAnchor) {
-                      e.preventDefault();
-                      scrollToSection(link.href, link.label);
-                    }
-                  }}
-                  className={`relative py-1 text-xs font-semibold tracking-wider whitespace-nowrap shrink-0 transition-colors ${
-                    isActive
-                      ? 'text-[#D4A373]'
-                      : 'text-white/85 hover:text-[#D4A373]'
-                  }`}
-                >
-                  {link.label}
-                  {isActive && (
-                    <span className="absolute left-0 right-0 -bottom-0.5 h-[2px] bg-[#D4A373]" />
-                  )}
-                </a>
-              );
-            })}
-          </nav>
+          {/* Navigation Links + Language Switcher */}
+          <div className="flex items-center gap-4 md:gap-6 shrink-0">
+            <nav className="hidden md:flex items-center gap-7">
+              {navLinks.map((link) => {
+                const isActive = activeNav.toUpperCase() === link.label.toUpperCase();
+                const isAnchor = link.href.startsWith('#');
+                return (
+                  <a
+                    key={link.label}
+                    href={isAnchor ? link.href : safeExternalUrl(link.href)}
+                    onClick={(e) => {
+                      if (isAnchor) {
+                        e.preventDefault();
+                        scrollToSection(link.href, link.label);
+                      }
+                    }}
+                    className={`relative py-1 text-xs font-semibold tracking-wider whitespace-nowrap shrink-0 transition-colors ${
+                      isActive
+                        ? 'text-[#D4A373]'
+                        : 'text-white/85 hover:text-[#D4A373]'
+                    }`}
+                  >
+                    {translateNavLabel(link.label, t)}
+                    {isActive && (
+                      <span className="absolute left-0 right-0 -bottom-0.5 h-[2px] bg-[#D4A373]" />
+                    )}
+                  </a>
+                );
+              })}
+            </nav>
 
-          {/* Subtle Admin Route Action */}
-          <button
-            type="button"
-            onClick={onNavigateAdmin}
-            className="px-3.5 py-1.5 rounded-md border border-white/20 text-[11px] font-semibold tracking-wider text-white/90 hover:border-[#D4A373] hover:text-[#D4A373] transition-colors whitespace-nowrap shrink-0"
-          >
-            ADMIN
-          </button>
+            <LanguageSwitcher variant="dark" />
+
+            <button
+              type="button"
+              onClick={onNavigateAdmin}
+              className="px-3.5 py-1.5 rounded-md border border-white/20 text-[11px] font-semibold tracking-wider text-white/90 hover:border-[#D4A373] hover:text-[#D4A373] transition-colors whitespace-nowrap shrink-0"
+            >
+              {t.navAdmin}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -168,10 +175,18 @@ export const Storefront: React.FC<StorefrontProps> = ({
         )}
         <div className="relative z-10 text-center px-6">
           <p className="font-editorial italic text-xl sm:text-2xl text-[#E8DFD5]/90 tracking-wide">
-            {banner?.subtitle || 'Welcome to'}
+            {isKhmer && banner?.subtitle_kh
+              ? banner.subtitle_kh
+              : banner?.subtitle || t.defaultHeroSubtitle}
           </p>
-          <h1 className="mt-1.5 text-3xl sm:text-5xl font-extrabold tracking-wide text-white uppercase [text-wrap:balance]">
-            {banner?.title || settings.shop_name || 'CROSSING COFFEE'}
+          <h1
+            className={`mt-1.5 text-3xl sm:text-5xl font-extrabold tracking-wide text-white [text-wrap:balance] ${
+              isKhmer ? 'font-khmer' : 'uppercase'
+            }`}
+          >
+            {isKhmer && banner?.title_kh
+              ? banner.title_kh
+              : banner?.title || settings.shop_name || 'CROSSING COFFEE'}
           </h1>
         </div>
       </section>
@@ -181,26 +196,32 @@ export const Storefront: React.FC<StorefrontProps> = ({
         {/* Category Filter Section */}
         <section className="text-center">
           <h2 className="text-xl sm:text-2xl font-bold text-[#1E1815] tracking-tight">
-            Amazing Delicious
+            {t.amazingDelicious}
           </h2>
 
           <div className="mt-6 flex items-center justify-center gap-3 sm:gap-5 flex-wrap">
             {sortedCategories.map((cat) => {
               const isActive = activeCategorySlug === cat.slug;
+              const catLabel =
+                cat.slug === 'all' ? t.categoryAll : localizedName(cat, lang);
               return (
                 <button
                   key={cat.id}
                   type="button"
                   onClick={() => setActiveCategorySlug(cat.slug)}
-                  className={`flex flex-col items-center justify-center w-[78px] h-[86px] sm:w-[88px] sm:h-[94px] rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A373] ${
+                  className={`flex flex-col items-center justify-center min-w-[78px] px-2 h-[86px] sm:min-w-[88px] sm:h-[94px] rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A373] ${
                     isActive
                       ? 'bg-[#D4A373] text-[#1E1815]'
                       : 'bg-transparent text-[#2C221E] hover:bg-[#F7EFE6]'
                   }`}
                 >
                   <CategoryIcon icon={cat.icon} active={isActive} className="w-10 h-10 sm:w-11 sm:h-11" />
-                  <span className="mt-2 text-[11px] font-bold tracking-wider uppercase whitespace-nowrap">
-                    {cat.name_en}
+                  <span
+                    className={`mt-2 text-[11px] font-bold tracking-wider whitespace-nowrap ${
+                      isKhmer ? 'font-khmer' : 'uppercase'
+                    }`}
+                  >
+                    {catLabel}
                   </span>
                 </button>
               );
@@ -228,14 +249,14 @@ export const Storefront: React.FC<StorefrontProps> = ({
         ) : filteredSections.every((s) => s.items.length === 0) ? (
           <div className="mt-14 py-16 text-center rounded-xl border border-dashed border-[#E4D7C8] bg-[#FFFCFA]">
             <p className="text-sm font-semibold text-[#2C221E]">
-              No menu items found in this category yet.
+              {t.noItemsInCategory}
             </p>
             <button
               type="button"
               onClick={() => setActiveCategorySlug('all')}
               className="mt-4 px-5 py-2 rounded-md bg-[#D4A373] text-[#1E1815] text-xs font-bold hover:bg-[#C3905E] transition-colors"
             >
-              Show All Items
+              {t.showAllItems}
             </button>
           </div>
         ) : (
@@ -258,6 +279,9 @@ export const Storefront: React.FC<StorefrontProps> = ({
                         : product.price;
                       const isFoodCard = product.options_type === 'add_ons';
 
+                      const displayTitle = localizedName(product, lang);
+                      const hasKhmerChars = /[\u1780-\u17FF]/.test(displayTitle);
+
                       return (
                         <button
                           key={product.id}
@@ -268,7 +292,7 @@ export const Storefront: React.FC<StorefrontProps> = ({
                           <div className="aspect-square w-full overflow-hidden bg-[#F5EFE8]">
                             <ProductImage
                               src={product.image_url}
-                              alt={product.name_en}
+                              alt={displayTitle}
                               fallbackType={isFoodCard ? 'food' : 'drink'}
                               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                             />
@@ -277,14 +301,15 @@ export const Storefront: React.FC<StorefrontProps> = ({
                             <div>
                               <h4
                                 className={`text-sm font-bold text-[#1E1815] leading-snug line-clamp-1 ${
-                                  isFoodCard ? 'font-khmer' : 'uppercase tracking-wide'
+                                  hasKhmerChars || isKhmer ? 'font-khmer' : 'uppercase tracking-wide'
                                 }`}
                               >
-                                {product.name_en}
+                                {displayTitle}
                               </h4>
                               <p className="mt-1 text-[11px] text-[#7D6E64] line-clamp-2">
-                                {product.description ||
-                                  'Crafted fresh daily at our coffee bar'}
+                                {isKhmer
+                                  ? t.defaultProductDesc
+                                  : product.description || t.defaultProductDesc}
                               </p>
                             </div>
                             <div className="mt-3.5 flex items-baseline gap-2 tabular-nums">
@@ -314,16 +339,18 @@ export const Storefront: React.FC<StorefrontProps> = ({
         <div className="max-w-[1200px] mx-auto px-5 md:px-8 py-12 grid grid-cols-1 md:grid-cols-3 gap-8">
           <div>
             <h4 className="text-xs font-bold tracking-wider uppercase text-white mb-3">
-              OVERVIEW
+              {t.footerOverview}
             </h4>
             <p className="text-xs leading-relaxed text-[#D8CEC4] max-w-sm whitespace-pre-line">
-              {settings.overview_text}
+              {isKhmer && settings.overview_text_kh
+                ? settings.overview_text_kh
+                : settings.overview_text}
             </p>
           </div>
 
           <div>
             <h4 className="text-xs font-bold tracking-wider uppercase text-white mb-3">
-              CONTACT INFO
+              {t.footerContactInfo}
             </h4>
             <div className="text-xs leading-relaxed text-[#D8CEC4] space-y-1.5">
               {settings.contact_email && (
@@ -347,10 +374,12 @@ export const Storefront: React.FC<StorefrontProps> = ({
 
           <div>
             <h4 className="text-xs font-bold tracking-wider uppercase text-white mb-3">
-              LOCATION
+              {t.footerLocation}
             </h4>
             <p className="text-xs leading-relaxed text-[#D8CEC4] whitespace-pre-line">
-              {settings.location_text}
+              {isKhmer && settings.location_text_kh
+                ? settings.location_text_kh
+                : settings.location_text}
             </p>
           </div>
         </div>
@@ -365,6 +394,7 @@ export const Storefront: React.FC<StorefrontProps> = ({
       {/* Interactive Product Detail & Quick Order Modal */}
       <ProductModal
         product={selectedProduct}
+        addOns={addOns}
         settings={settings}
         onClose={() => setSelectedProduct(null)}
         onContactClick={() => scrollToSection('contact', 'CONTACT')}

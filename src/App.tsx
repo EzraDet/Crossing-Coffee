@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import type { Banner, Category, Product, SiteSettings } from './types';
+import type { AddOn, Banner, Category, Product, SiteSettings } from './types';
 import { api } from './lib/api';
+import { useLanguage } from './contexts/LanguageContext';
 import { Storefront } from './components/Storefront';
 import { AdminAuthGate } from './components/AdminAuthGate';
 import {
@@ -37,6 +38,7 @@ function parseRoute(pathname: string): { isAdmin: boolean; tab: AdminTab } {
     'overview',
     'products',
     'categories',
+    'add-ons',
     'orders',
     'banners',
     'settings',
@@ -50,11 +52,13 @@ function parseRoute(pathname: string): { isAdmin: boolean; tab: AdminTab } {
 }
 
 export default function App() {
+  const { t } = useLanguage();
   const [route, setRoute] = useState<{ isAdmin: boolean; tab: AdminTab }>(() =>
     parseRoute(window.location.pathname)
   );
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [addOns, setAddOns] = useState<AddOn[]>([]);
   const [banner, setBanner] = useState<Banner | null>(null);
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
   const [loadingStore, setLoadingStore] = useState(true);
@@ -81,6 +85,7 @@ export default function App() {
       const data = await api.getStorefront();
       setCategories(data.categories);
       setProducts(data.products);
+      setAddOns(Array.isArray(data.addOns) ? data.addOns : []);
       setBanner(data.banner);
       setSettings(data.settings);
     } catch (err) {
@@ -116,7 +121,7 @@ export default function App() {
     if (!authChecked) {
       return (
         <div className="min-h-screen bg-[#FAFAFA] flex items-center justify-center text-xs text-[#737373]">
-          Loading admin console...
+          {t.adminLoading}
         </div>
       );
     }
@@ -152,6 +157,7 @@ export default function App() {
     <Storefront
       categories={categories}
       products={products}
+      addOns={addOns}
       banner={banner}
       settings={settings}
       loading={loadingStore}
