@@ -10,6 +10,7 @@ import {
   LayoutGrid,
   LogOut,
   Menu,
+  MessageSquare,
   Package,
   Pencil,
   Plus,
@@ -24,6 +25,7 @@ import type {
   AddOn,
   Banner,
   Category,
+  ContactMessage,
   DashboardSummary,
   Order,
   OrderStatus,
@@ -46,6 +48,7 @@ import {
   SettingsView,
 } from './AdminViews';
 import { ReportsView } from './ReportsView';
+import { GetInTouchView } from './GetInTouchView';
 
 export type AdminTab =
   | 'overview'
@@ -55,6 +58,7 @@ export type AdminTab =
   | 'orders'
   | 'reports'
   | 'banners'
+  | 'get-in-touch'
   | 'settings'
   | 'migration';
 
@@ -75,6 +79,7 @@ const NAV_ITEMS: { id: AdminTab; icon: React.ComponentType<{ className?: string 
   { id: 'orders', icon: ShoppingBag },
   { id: 'reports', icon: BarChart3 },
   { id: 'banners', icon: ImageIcon },
+  { id: 'get-in-touch', icon: MessageSquare },
   { id: 'settings', icon: Settings },
   { id: 'migration', icon: ArrowLeftRight },
 ];
@@ -98,6 +103,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [orders, setOrders] = useState<Order[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
   const [settings, setSettings] = useState<SiteSettings | null>(null);
+  const [contactMessages, setContactMessages] = useState<ContactMessage[]>([]);
+  const [messagesTableMissing, setMessagesTableMissing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -116,7 +123,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setLoading(true);
     setError(null);
     try {
-      const [dashRes, prodRes, catRes, addOnRes, ordRes, banRes, setRes] =
+      const [dashRes, prodRes, catRes, addOnRes, ordRes, banRes, setRes, msgRes] =
         await Promise.all([
           api.getDashboard(),
           api.getAdminProducts(),
@@ -125,6 +132,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           api.getAdminOrders(),
           api.getAdminBanners(),
           api.getAdminSettings(),
+          api.getContactMessages(),
         ]);
       setSummary(dashRes);
       setProducts(prodRes);
@@ -133,6 +141,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setOrders(ordRes);
       setBanners(banRes);
       setSettings(setRes);
+      setContactMessages(msgRes.messages);
+      setMessagesTableMissing(msgRes.tableMissing);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load admin data.');
     } finally {
@@ -218,6 +228,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     orders: { title: t.tabOrders, subtitle: t.subOrders },
     reports: { title: t.tabReports, subtitle: t.subReports },
     banners: { title: t.tabBanners, subtitle: t.subBanners },
+    'get-in-touch': { title: t.tabGetInTouch, subtitle: t.subGetInTouch },
     settings: { title: t.tabSettings, subtitle: t.subSettings },
     migration: { title: t.tabMigration, subtitle: t.subMigration },
   };
@@ -797,6 +808,55 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     await api.deleteBanner(id);
                     await loadAll();
                     onDataMutated();
+                  }}
+                />
+              )}
+
+              {/* GET IN TOUCH TAB */}
+              {activeTab === 'get-in-touch' && settings && (
+                <GetInTouchView
+                  banners={banners}
+                  settings={settings}
+                  messages={contactMessages}
+                  messagesTableMissing={messagesTableMissing}
+                  onSaveSettings={async (payload) => {
+                    await api.updateAdminSettings(payload);
+                    await loadAll();
+                    onDataMutated();
+                  }}
+                  onSaveBanner={async (bannerId, payload) => {
+                    if (bannerId) {
+                      await api.updateBanner(bannerId, payload);
+                    } else {
+                      await api.createBanner({
+                        subtitle: payload.subtitle || 'Welcome To',
+                        subtitle_kh: payload.subtitle_kh || 'សូមស្វាគមន៍មកកាន់',
+                        title: payload.title || settings.shop_name || 'CROSSING COFFEE',
+                        title_kh: payload.title_kh || 'ក្រស៊ីង កាហ្វេ',
+                        sub_headline: payload.sub_headline,
+                        sub_headline_kh: payload.sub_headline_kh,
+                        description: payload.description,
+                        description_kh: payload.description_kh,
+                        primary_btn_label: payload.primary_btn_label,
+                        primary_btn_label_kh: payload.primary_btn_label_kh,
+                        primary_btn_href: payload.primary_btn_href,
+                        secondary_btn_label: payload.secondary_btn_label,
+                        secondary_btn_label_kh: payload.secondary_btn_label_kh,
+                        secondary_btn_href: payload.secondary_btn_href,
+                        image_url: payload.image_url || '',
+                        is_active: true,
+                      });
+                    }
+                    await loadAll();
+                    onDataMutated();
+                  }}
+                  onToggleMessageRead={async (id, is_read) => {
+                    await api.markContactMessageRead(id, is_read);
+                    await loadAll();
+                  }}
+                  onDeleteMessage={async (id) => {
+                    await api.deleteContactMessage(id);
+                    await loadAll();
                   }}
                 />
               )}

@@ -1,40 +1,30 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import type { AddOn, Banner, Category, Product, SiteSettings } from './types';
-import { api, setAdminToken } from './lib/api';
+import { api, DEFAULT_SETTINGS, setAdminToken } from './lib/api';
 import { supabase } from './lib/supabase';
 import { useLanguage } from './contexts/LanguageContext';
 import { Storefront } from './components/Storefront';
+import { ContactPage } from './components/ContactPage';
 import { AdminAuthGate } from './components/AdminAuthGate';
 import {
   AdminDashboard,
   type AdminTab,
 } from './components/admin/AdminDashboard';
 
-const DEFAULT_SETTINGS: SiteSettings = {
-  id: 1,
-  shop_name: 'CROSSING COFFEE',
-  logo_url: '',
-  nav_links: [
-    { label: 'HOME', href: '#home' },
-    { label: 'MENU', href: '#menu' },
-    { label: 'CONTACT', href: '#contact' },
-  ],
-  overview_text:
-    'Crossing Coffee is a welcoming local coffee bar serving handcrafted espresso, refreshing iced drinks, and freshly prepared Cambodian dishes every morning.',
-  contact_email: 'hello@crossingcoffee.com',
-  opening_hours: 'Mon–Fri: 6:30 AM – 8:00 PM\nSat–Sun: 7:00 AM – 9:00 PM',
-  contact_phones: '012 345 678 / 098 765 432',
-  location_text: 'Crossing Coffee, Cambodia\nStreet 271, Toul Kork, Phnom Penh',
-  copyright_text: '© 2026 CROSSING COFFEE. All rights reserved.',
-  telegram_link: 'https://t.me/crossingcoffee',
-  messenger_link: 'https://m.me/crossingcoffee',
+type AppRoute = {
+  view: 'store' | 'contact' | 'admin';
+  tab: AdminTab;
 };
 
-function parseRoute(pathname: string): { isAdmin: boolean; tab: AdminTab } {
-  if (!pathname.startsWith('/admin')) {
-    return { isAdmin: false, tab: 'products' };
+function parseRoute(pathname: string): AppRoute {
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  if (normalized === '/contact') {
+    return { view: 'contact', tab: 'products' };
   }
-  const sub = pathname.replace(/^\/admin\/?/, '').split('/')[0];
+  if (!normalized.startsWith('/admin')) {
+    return { view: 'store', tab: 'products' };
+  }
+  const sub = normalized.replace(/^\/admin\/?/, '').split('/')[0];
   const validTabs: AdminTab[] = [
     'overview',
     'products',
@@ -43,19 +33,20 @@ function parseRoute(pathname: string): { isAdmin: boolean; tab: AdminTab } {
     'orders',
     'reports',
     'banners',
+    'get-in-touch',
     'settings',
     'migration',
   ];
-  if (!sub) return { isAdmin: true, tab: 'products' };
+  if (!sub) return { view: 'admin', tab: 'products' };
   if (validTabs.includes(sub as AdminTab)) {
-    return { isAdmin: true, tab: sub as AdminTab };
+    return { view: 'admin', tab: sub as AdminTab };
   }
-  return { isAdmin: true, tab: 'products' };
+  return { view: 'admin', tab: 'products' };
 }
 
 export default function App() {
   const { t } = useLanguage();
-  const [route, setRoute] = useState<{ isAdmin: boolean; tab: AdminTab }>(() =>
+  const [route, setRoute] = useState<AppRoute>(() =>
     parseRoute(window.location.pathname)
   );
   const [categories, setCategories] = useState<Category[]>([]);
@@ -69,10 +60,21 @@ export default function App() {
   const [authenticated, setAuthenticated] = useState(false);
   const [adminEmail, setAdminEmail] = useState<string | null>(null);
 
-  const navigate = useCallback((path: string) => {
+  const navigate = useCallback((path: string, scrollToMenu = false) => {
     window.history.pushState({}, '', path);
     setRoute(parseRoute(path));
-    window.scrollTo({ top: 0 });
+    if (scrollToMenu) {
+      window.setTimeout(() => {
+        const el =
+          document.getElementById('menu-section') ||
+          document.getElementById('menu');
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 60);
+    } else {
+      window.scrollTo({ top: 0 });
+    }
   }, []);
 
   useEffect(() => {
@@ -146,7 +148,7 @@ export default function App() {
     };
   }, []);
 
-  if (route.isAdmin) {
+  if (route.view === 'admin') {
     if (!authChecked) {
       return (
         <div className="min-h-screen bg-[#FAFAFA] flex items-center justify-center text-xs text-[#737373]">
@@ -184,6 +186,17 @@ export default function App() {
     );
   }
 
+  if (route.view === 'contact') {
+    return (
+      <ContactPage
+        settings={settings}
+        onNavigateHome={() => navigate('/')}
+        onNavigateMenu={() => navigate('/', true)}
+        onNavigateAdmin={() => navigate('/admin/products')}
+      />
+    );
+  }
+
   return (
     <Storefront
       categories={categories}
@@ -192,6 +205,7 @@ export default function App() {
       banner={banner}
       settings={settings}
       loading={loadingStore}
+      onNavigateContact={() => navigate('/contact')}
       onNavigateAdmin={() => navigate('/admin/products')}
     />
   );

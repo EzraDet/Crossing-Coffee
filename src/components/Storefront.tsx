@@ -1,13 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { Coffee } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import type { AddOn, Banner, Category, Product, SiteSettings } from '../types';
-import { safeExternalUrl } from '../lib/api';
-import { localizedName, translateNavLabel } from '../lib/translations';
+import { DEFAULT_BANNER_FIELDS, safeExternalUrl } from '../lib/api';
+import { localizedName } from '../lib/translations';
 import { useLanguage } from '../contexts/LanguageContext';
 import { CategoryIcon } from './CategoryIcon';
-import { LanguageSwitcher } from './LanguageSwitcher';
 import { ProductImage } from './ProductImage';
 import { ProductModal } from './ProductModal';
+import { StoreFooter, StoreHeader } from './StoreChrome';
 
 interface StorefrontProps {
   categories: Category[];
@@ -16,6 +16,7 @@ interface StorefrontProps {
   banner: Banner | null;
   settings: SiteSettings;
   loading: boolean;
+  onNavigateContact: () => void;
   onNavigateAdmin: () => void;
 }
 
@@ -26,6 +27,7 @@ export const Storefront: React.FC<StorefrontProps> = ({
   banner,
   settings,
   loading,
+  onNavigateContact,
   onNavigateAdmin,
 }) => {
   const { lang, t, isKhmer } = useLanguage();
@@ -70,89 +72,79 @@ export const Storefront: React.FC<StorefrontProps> = ({
 
   const scrollToSection = (sectionId: string, label: string) => {
     setActiveNav(label);
-    const el = document.getElementById(sectionId.replace(/^#/, ''));
+    const cleanId = sectionId.replace(/^#/, '');
+    const el =
+      document.getElementById(cleanId) ||
+      (cleanId === 'menu-section' ? document.getElementById('menu') : null);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
-  const navLinks =
-    settings.nav_links && settings.nav_links.length > 0
-      ? settings.nav_links
-      : [
-          { label: 'HOME', href: '#home' },
-          { label: 'MENU', href: '#menu' },
-          { label: 'CONTACT', href: '#contact' },
-        ];
+  const handleBannerAction = (rawHref: string, defaultAction: () => void) => {
+    const trimmed = (rawHref || '').trim();
+    if (!trimmed) {
+      defaultAction();
+      return;
+    }
+    if (trimmed === '#menu' || trimmed === '#menu-section') {
+      scrollToSection('menu-section', 'MENU');
+      return;
+    }
+    if (trimmed === '/contact' || trimmed === '#contact') {
+      onNavigateContact();
+      return;
+    }
+    if (trimmed.startsWith('#')) {
+      scrollToSection(trimmed, activeNav);
+      return;
+    }
+    const safe = safeExternalUrl(trimmed);
+    if (safe !== '#') {
+      window.location.href = safe;
+    } else {
+      defaultAction();
+    }
+  };
+
+  const heroSubHeadline =
+    (isKhmer && banner?.sub_headline_kh?.trim()
+      ? banner.sub_headline_kh
+      : banner?.sub_headline?.trim()) ||
+    (isKhmer ? t.heroDefaultSubHeadline : DEFAULT_BANNER_FIELDS.sub_headline);
+
+  const heroDescription =
+    (isKhmer && banner?.description_kh?.trim()
+      ? banner.description_kh
+      : banner?.description?.trim()) ||
+    (isKhmer ? t.heroDefaultDescription : DEFAULT_BANNER_FIELDS.description);
+
+  const primaryBtnLabel =
+    (isKhmer && banner?.primary_btn_label_kh?.trim()
+      ? banner.primary_btn_label_kh
+      : banner?.primary_btn_label?.trim()) || t.heroDefaultPrimaryBtn;
+
+  const secondaryBtnLabel =
+    (isKhmer && banner?.secondary_btn_label_kh?.trim()
+      ? banner.secondary_btn_label_kh
+      : banner?.secondary_btn_label?.trim()) || t.heroDefaultSecondaryBtn;
+
+  const primaryBtnHref =
+    banner?.primary_btn_href?.trim() || DEFAULT_BANNER_FIELDS.primary_btn_href;
+  const secondaryBtnHref =
+    banner?.secondary_btn_href?.trim() || DEFAULT_BANNER_FIELDS.secondary_btn_href;
 
   return (
     <div id="home" className="min-h-screen flex flex-col bg-white text-[#1E1815]">
-      {/* Dark Espresso Top Navbar */}
-      <header className="sticky top-0 z-40 h-16 bg-gradient-to-r from-[#191310] via-[#1E1815] to-[#261D18] border-b border-white/5">
-        <div className="max-w-[1200px] mx-auto h-full px-5 md:px-8 flex items-center justify-between gap-8">
-          {/* Brand Zone */}
-          <a
-            href="#home"
-            onClick={(e) => {
-              e.preventDefault();
-              scrollToSection('home', 'HOME');
-            }}
-            className="flex items-center gap-3 whitespace-nowrap shrink-0"
-          >
-            {settings.logo_url ? (
-              <img
-                src={settings.logo_url}
-                alt={settings.shop_name}
-                referrerPolicy="no-referrer"
-                className="h-9 w-9 rounded-full object-cover bg-[#E8DFD5]"
-              />
-            ) : (
-              <div className="h-9 w-9 rounded-full bg-[#DDD7D2] flex items-center justify-center text-[#1E1815]">
-                <Coffee className="w-5 h-5" strokeWidth={2} />
-              </div>
-            )}
-            <span className="text-sm font-bold tracking-wider text-white uppercase">
-              {settings.shop_name || 'CROSSING COFFEE'}
-            </span>
-          </a>
+      <StoreHeader
+        settings={settings}
+        activeNav={activeNav}
+        onNavigateHome={() => scrollToSection('home', 'HOME')}
+        onNavigateMenu={() => scrollToSection('menu-section', 'MENU')}
+        onNavigateContact={onNavigateContact}
+      />
 
-          {/* Navigation Links + Language Switcher */}
-          <div className="flex items-center gap-4 md:gap-6 shrink-0">
-            <nav className="hidden md:flex items-center gap-7">
-              {navLinks.map((link) => {
-                const isActive = activeNav.toUpperCase() === link.label.toUpperCase();
-                const isAnchor = link.href.startsWith('#');
-                return (
-                  <a
-                    key={link.label}
-                    href={isAnchor ? link.href : safeExternalUrl(link.href)}
-                    onClick={(e) => {
-                      if (isAnchor) {
-                        e.preventDefault();
-                        scrollToSection(link.href, link.label);
-                      }
-                    }}
-                    className={`relative py-1 text-xs font-semibold tracking-wider whitespace-nowrap shrink-0 transition-colors ${
-                      isActive
-                        ? 'text-[#D4A373]'
-                        : 'text-white/85 hover:text-[#D4A373]'
-                    }`}
-                  >
-                    {translateNavLabel(link.label, t)}
-                    {isActive && (
-                      <span className="absolute left-0 right-0 -bottom-0.5 h-[2px] bg-[#D4A373]" />
-                    )}
-                  </a>
-                );
-              })}
-            </nav>
-
-            <LanguageSwitcher variant="dark" />
-          </div>
-        </div>
-      </header>
-
-      {/* Hero Banner */}
+      {/* Hero Banner — capped at 600px desktop height */}
       <section className="relative h-[450px] sm:h-[520px] md:h-[600px] max-h-[600px] w-full overflow-hidden hero-espresso-gradient">
         {banner?.image_url && (
           <>
@@ -165,8 +157,8 @@ export const Storefront: React.FC<StorefrontProps> = ({
             <div className="absolute inset-0 bg-gradient-to-t from-[#1E1815]/90 via-[#1E1815]/55 to-[#191310]/70" />
           </>
         )}
-        <div className="relative z-10 flex flex-col items-center justify-center text-center h-full px-4">
-          <p className="font-editorial italic text-xl sm:text-2xl text-[#E8DFD5]/90 tracking-wide">
+        <div className="relative z-10 flex flex-col items-center justify-center text-center h-full px-4 max-w-3xl mx-auto">
+          <p className="font-editorial italic text-xl sm:text-2xl text-[#E8DFD5]/95 tracking-wide">
             {isKhmer && banner?.subtitle_kh
               ? banner.subtitle_kh
               : banner?.subtitle || t.defaultHeroSubtitle}
@@ -180,11 +172,50 @@ export const Storefront: React.FC<StorefrontProps> = ({
               ? banner.title_kh
               : banner?.title || settings.shop_name || 'CROSSING COFFEE'}
           </h1>
+
+          <p
+            className={`mt-4 text-sm sm:text-base font-bold text-white/95 ${
+              isKhmer ? 'font-khmer' : ''
+            }`}
+          >
+            {heroSubHeadline}
+          </p>
+
+          <p className="mt-2 max-w-xl text-xs sm:text-sm leading-relaxed text-[#E8DFD5]/85">
+            {heroDescription}
+          </p>
+
+          <div className="mt-7 sm:mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+            <button
+              type="button"
+              onClick={() =>
+                handleBannerAction(primaryBtnHref, () =>
+                  scrollToSection('menu-section', 'MENU')
+                )
+              }
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#D4A373] hover:bg-[#C69260] text-[#1E1815] text-xs font-extrabold tracking-wider uppercase transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>{primaryBtnLabel}</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleBannerAction(secondaryBtnHref, onNavigateContact)}
+              className="inline-flex items-center justify-center px-6 py-3 border border-[#D4A373]/50 bg-[#1E1815]/35 hover:border-[#D4A373] hover:bg-[#1E1815]/60 text-white text-xs font-extrabold tracking-wider uppercase transition-colors cursor-pointer whitespace-nowrap"
+            >
+              {secondaryBtnLabel}
+            </button>
+          </div>
         </div>
       </section>
 
       {/* Main Menu Catalog */}
-      <main id="menu" className="flex-1 max-w-[1200px] w-full mx-auto px-5 md:px-8 py-10 md:py-14">
+      <main
+        id="menu-section"
+        className="flex-1 max-w-[1200px] w-full mx-auto px-5 md:px-8 py-10 md:py-14 scroll-mt-16"
+      >
+        <div id="menu" className="sr-only" aria-hidden="true" />
         {/* Category Filter Section */}
         <section className="text-center">
           <h2 className="text-xl sm:text-2xl font-bold text-[#1E1815] tracking-tight">
@@ -326,71 +357,7 @@ export const Storefront: React.FC<StorefrontProps> = ({
         )}
       </main>
 
-      {/* Dark Espresso Footer */}
-      <footer id="contact" className="bg-[#382D26] text-[#F2EAE2] mt-12">
-        <div className="max-w-[1200px] mx-auto px-5 md:px-8 py-12 grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div>
-            <h4 className="text-xs font-bold tracking-wider uppercase text-white mb-3">
-              {t.footerOverview}
-            </h4>
-            <p className="text-xs leading-relaxed text-[#D8CEC4] max-w-sm whitespace-pre-line">
-              {isKhmer && settings.overview_text_kh
-                ? settings.overview_text_kh
-                : settings.overview_text}
-            </p>
-          </div>
-
-          <div>
-            <h4 className="text-xs font-bold tracking-wider uppercase text-white mb-3">
-              {t.footerContactInfo}
-            </h4>
-            <div className="text-xs leading-relaxed text-[#D8CEC4] space-y-1.5">
-              {settings.contact_email && (
-                <p>
-                  <a
-                    href={`mailto:${settings.contact_email}`}
-                    className="hover:text-[#D4A373] transition-colors"
-                  >
-                    {settings.contact_email}
-                  </a>
-                </p>
-              )}
-              {settings.opening_hours && (
-                <p className="whitespace-pre-line">{settings.opening_hours}</p>
-              )}
-              {settings.contact_phones && (
-                <p className="tabular-nums">{settings.contact_phones}</p>
-              )}
-            </div>
-          </div>
-
-          <div>
-            <h4 className="text-xs font-bold tracking-wider uppercase text-white mb-3">
-              {t.footerLocation}
-            </h4>
-            <p className="text-xs leading-relaxed text-[#D8CEC4] whitespace-pre-line">
-              {isKhmer && settings.location_text_kh
-                ? settings.location_text_kh
-                : settings.location_text}
-            </p>
-          </div>
-        </div>
-
-        <div className="border-t border-white/10">
-          <div className="max-w-[1200px] mx-auto px-5 md:px-8 py-4 flex items-center justify-between gap-4 text-[11px] text-[#BCAE9E]">
-            <span>
-              {settings.copyright_text || '© 2026 CROSSING COFFEE. All rights reserved.'}
-            </span>
-            <button
-              type="button"
-              onClick={onNavigateAdmin}
-              className="bg-transparent border-none p-0 text-xs text-white/50 hover:text-white/90 transition-colors cursor-pointer"
-            >
-              {t.navAdmin}
-            </button>
-          </div>
-        </div>
-      </footer>
+      <StoreFooter settings={settings} onNavigateAdmin={onNavigateAdmin} />
 
       {/* Interactive Product Detail & Quick Order Modal */}
       <ProductModal
@@ -398,7 +365,7 @@ export const Storefront: React.FC<StorefrontProps> = ({
         addOns={addOns}
         settings={settings}
         onClose={() => setSelectedProduct(null)}
-        onContactClick={() => scrollToSection('contact', 'CONTACT')}
+        onContactClick={onNavigateContact}
       />
     </div>
   );

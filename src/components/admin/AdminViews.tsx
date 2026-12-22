@@ -793,6 +793,18 @@ export const BannersView: React.FC<BannersViewProps> = ({
   const [subtitleKh, setSubtitleKh] = useState('');
   const [title, setTitle] = useState('CROSSING COFFEE');
   const [titleKh, setTitleKh] = useState('');
+  const [subHeadline, setSubHeadline] = useState('Speciality Fine Coffee');
+  const [subHeadlineKh, setSubHeadlineKh] = useState('');
+  const [description, setDescription] = useState(
+    'Sip into bliss with our handcrafted specialty brews. Check our live café menu, sizes, and toppings before you visit Crossing Coffee in Phnom Penh, Cambodia.'
+  );
+  const [descriptionKh, setDescriptionKh] = useState('');
+  const [primaryBtnLabel, setPrimaryBtnLabel] = useState('EXPLORE OUR MENU');
+  const [primaryBtnLabelKh, setPrimaryBtnLabelKh] = useState('');
+  const [primaryBtnHref, setPrimaryBtnHref] = useState('#menu-section');
+  const [secondaryBtnLabel, setSecondaryBtnLabel] = useState('HOURS & LOCATION');
+  const [secondaryBtnLabelKh, setSecondaryBtnLabelKh] = useState('');
+  const [secondaryBtnHref, setSecondaryBtnHref] = useState('/contact');
   const [imageUrl, setImageUrl] = useState('');
   const [isActive, setIsActive] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -803,6 +815,16 @@ export const BannersView: React.FC<BannersViewProps> = ({
     setSubtitleKh('');
     setTitle('');
     setTitleKh('');
+    setSubHeadline('Speciality Fine Coffee');
+    setSubHeadlineKh('');
+    setDescription('');
+    setDescriptionKh('');
+    setPrimaryBtnLabel('EXPLORE OUR MENU');
+    setPrimaryBtnLabelKh('');
+    setPrimaryBtnHref('#menu-section');
+    setSecondaryBtnLabel('HOURS & LOCATION');
+    setSecondaryBtnLabelKh('');
+    setSecondaryBtnHref('/contact');
     setImageUrl('');
     setIsActive(false);
   };
@@ -813,6 +835,16 @@ export const BannersView: React.FC<BannersViewProps> = ({
     setSubtitleKh(banner.subtitle_kh || '');
     setTitle(banner.title);
     setTitleKh(banner.title_kh || '');
+    setSubHeadline(banner.sub_headline || 'Speciality Fine Coffee');
+    setSubHeadlineKh(banner.sub_headline_kh || '');
+    setDescription(banner.description || '');
+    setDescriptionKh(banner.description_kh || '');
+    setPrimaryBtnLabel(banner.primary_btn_label || 'EXPLORE OUR MENU');
+    setPrimaryBtnLabelKh(banner.primary_btn_label_kh || '');
+    setPrimaryBtnHref(banner.primary_btn_href || '#menu-section');
+    setSecondaryBtnLabel(banner.secondary_btn_label || 'HOURS & LOCATION');
+    setSecondaryBtnLabelKh(banner.secondary_btn_label_kh || '');
+    setSecondaryBtnHref(banner.secondary_btn_href || '/contact');
     setImageUrl(banner.image_url);
     setIsActive(banner.is_active);
   };
@@ -827,6 +859,16 @@ export const BannersView: React.FC<BannersViewProps> = ({
         subtitle_kh: subtitleKh.trim(),
         title: title.trim(),
         title_kh: titleKh.trim(),
+        sub_headline: subHeadline.trim(),
+        sub_headline_kh: subHeadlineKh.trim(),
+        description: description.trim(),
+        description_kh: descriptionKh.trim(),
+        primary_btn_label: primaryBtnLabel.trim(),
+        primary_btn_label_kh: primaryBtnLabelKh.trim(),
+        primary_btn_href: primaryBtnHref.trim() || '#menu-section',
+        secondary_btn_label: secondaryBtnLabel.trim(),
+        secondary_btn_label_kh: secondaryBtnLabelKh.trim(),
+        secondary_btn_href: secondaryBtnHref.trim() || '/contact',
         image_url: imageUrl.trim(),
         is_active: isActive,
       };
@@ -853,12 +895,28 @@ export const BannersView: React.FC<BannersViewProps> = ({
             lang === 'km' && banner.title_kh?.trim()
               ? banner.title_kh
               : banner.title;
+          const displayHeadline =
+            lang === 'km' && banner.sub_headline_kh?.trim()
+              ? banner.sub_headline_kh
+              : banner.sub_headline;
+          const displayDesc =
+            lang === 'km' && banner.description_kh?.trim()
+              ? banner.description_kh
+              : banner.description;
+          const displayBtn1 =
+            lang === 'km' && banner.primary_btn_label_kh?.trim()
+              ? banner.primary_btn_label_kh
+              : banner.primary_btn_label || t.heroDefaultPrimaryBtn;
+          const displayBtn2 =
+            lang === 'km' && banner.secondary_btn_label_kh?.trim()
+              ? banner.secondary_btn_label_kh
+              : banner.secondary_btn_label || t.heroDefaultSecondaryBtn;
           return (
             <div
               key={banner.id}
               className="bg-white border border-[#EAEAEA] rounded-xl overflow-hidden"
             >
-              <div className="relative h-36 hero-espresso-gradient flex flex-col items-center justify-center px-6 text-center">
+              <div className="relative min-h-[196px] py-6 hero-espresso-gradient flex flex-col items-center justify-center px-6 text-center">
                 {banner.image_url && (
                   <>
                     <img
@@ -870,13 +928,31 @@ export const BannersView: React.FC<BannersViewProps> = ({
                     <div className="absolute inset-0 bg-black/50" />
                   </>
                 )}
-                <div className="relative z-10">
+                <div className="relative z-10 max-w-lg mx-auto">
                   <p className="font-editorial italic text-sm text-[#E8DFD5]">
                     {displaySub}
                   </p>
                   <h3 className="text-xl font-extrabold tracking-wide text-white uppercase mt-0.5">
                     {displayTitle}
                   </h3>
+                  {displayHeadline && (
+                    <p className="text-xs font-bold text-white/95 mt-2">
+                      {displayHeadline}
+                    </p>
+                  )}
+                  {displayDesc && (
+                    <p className="text-[11px] text-[#E8DFD5]/85 mt-1 line-clamp-2">
+                      {displayDesc}
+                    </p>
+                  )}
+                  <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2">
+                    <span className="px-3 py-1.5 bg-[#D4A373] text-[#1E1815] text-[10px] font-extrabold uppercase tracking-wider">
+                      {displayBtn1} →
+                    </span>
+                    <span className="px-3 py-1.5 border border-[#D4A373]/60 text-white text-[10px] font-extrabold uppercase tracking-wider">
+                      {displayBtn2}
+                    </span>
+                  </div>
                 </div>
               </div>
               <div className="px-5 py-3 flex items-center justify-between gap-3">
@@ -923,63 +999,169 @@ export const BannersView: React.FC<BannersViewProps> = ({
 
       <form
         onSubmit={handleSubmit}
-        className="bg-white border border-[#EAEAEA] rounded-xl p-5 space-y-4 h-fit"
+        className="bg-white border border-[#EAEAEA] rounded-xl p-5 space-y-3.5 h-fit"
       >
         <h3 className="text-sm font-bold text-[#171717]">
           {editingId ? t.editBanner : t.addBanner}
         </h3>
 
-        <div>
-          <label className="block text-xs font-semibold text-[#262626] mb-1">
-            {t.bannerSubtitleEn}
-          </label>
-          <input
-            type="text"
-            value={subtitle}
-            onChange={(e) => setSubtitle(e.target.value)}
-            placeholder="Welcome to"
-            className="w-full h-9 px-3 rounded-lg border border-[#E5E5E5] text-xs focus:outline-none focus:border-[#DC2626]"
-          />
-        </div>
+        <div className="grid grid-cols-1 gap-3">
+          <div>
+            <label className="block text-xs font-semibold text-[#262626] mb-1">
+              {t.bannerSubtitleEn}
+            </label>
+            <input
+              type="text"
+              value={subtitle}
+              onChange={(e) => setSubtitle(e.target.value)}
+              placeholder="Welcome to"
+              className="w-full h-9 px-3 rounded-lg border border-[#E5E5E5] text-xs focus:outline-none focus:border-[#DC2626]"
+            />
+          </div>
 
-        <div>
-          <label className="block text-xs font-semibold text-[#262626] mb-1">
-            {t.bannerSubtitleKh}
-          </label>
-          <input
-            type="text"
-            value={subtitleKh}
-            onChange={(e) => setSubtitleKh(e.target.value)}
-            placeholder="សូមស្វាគមន៍មកកាន់"
-            className="font-khmer w-full h-9 px-3 rounded-lg border border-[#E5E5E5] text-xs focus:outline-none focus:border-[#DC2626]"
-          />
-        </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#262626] mb-1">
+              {t.bannerSubtitleKh}
+            </label>
+            <input
+              type="text"
+              value={subtitleKh}
+              onChange={(e) => setSubtitleKh(e.target.value)}
+              placeholder="សូមស្វាគមន៍មកកាន់"
+              className="font-khmer w-full h-9 px-3 rounded-lg border border-[#E5E5E5] text-xs focus:outline-none focus:border-[#DC2626]"
+            />
+          </div>
 
-        <div>
-          <label className="block text-xs font-semibold text-[#262626] mb-1">
-            {t.bannerTitleEn}
-          </label>
-          <input
-            type="text"
-            required
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="CROSSING COFFEE"
-            className="w-full h-9 px-3 rounded-lg border border-[#E5E5E5] text-xs focus:outline-none focus:border-[#DC2626]"
-          />
-        </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#262626] mb-1">
+              {t.bannerTitleEn}
+            </label>
+            <input
+              type="text"
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="CROSSING COFFEE"
+              className="w-full h-9 px-3 rounded-lg border border-[#E5E5E5] text-xs focus:outline-none focus:border-[#DC2626]"
+            />
+          </div>
 
-        <div>
-          <label className="block text-xs font-semibold text-[#262626] mb-1">
-            {t.bannerTitleKh}
-          </label>
-          <input
-            type="text"
-            value={titleKh}
-            onChange={(e) => setTitleKh(e.target.value)}
-            placeholder="ក្រស៊ីង កាហ្វេ"
-            className="font-khmer w-full h-9 px-3 rounded-lg border border-[#E5E5E5] text-xs focus:outline-none focus:border-[#DC2626]"
-          />
+          <div>
+            <label className="block text-xs font-semibold text-[#262626] mb-1">
+              {t.bannerTitleKh}
+            </label>
+            <input
+              type="text"
+              value={titleKh}
+              onChange={(e) => setTitleKh(e.target.value)}
+              placeholder="ក្រស៊ីង កាហ្វេ"
+              className="font-khmer w-full h-9 px-3 rounded-lg border border-[#E5E5E5] text-xs focus:outline-none focus:border-[#DC2626]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#262626] mb-1">
+              {t.gitBannerSubHeadlineEn}
+            </label>
+            <input
+              type="text"
+              value={subHeadline}
+              onChange={(e) => setSubHeadline(e.target.value)}
+              placeholder="Speciality Fine Coffee"
+              className="w-full h-9 px-3 rounded-lg border border-[#E5E5E5] text-xs focus:outline-none focus:border-[#DC2626]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#262626] mb-1">
+              {t.gitBannerSubHeadlineKh}
+            </label>
+            <input
+              type="text"
+              value={subHeadlineKh}
+              onChange={(e) => setSubHeadlineKh(e.target.value)}
+              placeholder="កាហ្វេពិសេសគុណភាពខ្ពស់"
+              className="font-khmer w-full h-9 px-3 rounded-lg border border-[#E5E5E5] text-xs focus:outline-none focus:border-[#DC2626]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#262626] mb-1">
+              {t.gitBannerDescEn}
+            </label>
+            <textarea
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="w-full p-2.5 rounded-lg border border-[#E5E5E5] text-xs focus:outline-none focus:border-[#DC2626] resize-y"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#262626] mb-1">
+              {t.gitBannerDescKh}
+            </label>
+            <textarea
+              rows={2}
+              value={descriptionKh}
+              onChange={(e) => setDescriptionKh(e.target.value)}
+              className="font-khmer w-full p-2.5 rounded-lg border border-[#E5E5E5] text-xs focus:outline-none focus:border-[#DC2626] resize-y"
+            />
+          </div>
+
+          <div className="pt-2 border-t border-[#F0F0F0] space-y-2.5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#737373]">
+              Primary CTA Button
+            </p>
+            <input
+              type="text"
+              value={primaryBtnLabel}
+              onChange={(e) => setPrimaryBtnLabel(e.target.value)}
+              placeholder="EXPLORE OUR MENU"
+              className="w-full h-9 px-3 rounded-lg border border-[#E5E5E5] text-xs focus:outline-none focus:border-[#DC2626]"
+            />
+            <input
+              type="text"
+              value={primaryBtnLabelKh}
+              onChange={(e) => setPrimaryBtnLabelKh(e.target.value)}
+              placeholder="មើលម៉ឺនុយរបស់យើង"
+              className="font-khmer w-full h-9 px-3 rounded-lg border border-[#E5E5E5] text-xs focus:outline-none focus:border-[#DC2626]"
+            />
+            <input
+              type="text"
+              value={primaryBtnHref}
+              onChange={(e) => setPrimaryBtnHref(e.target.value)}
+              placeholder="#menu-section"
+              className="w-full h-9 px-3 rounded-lg border border-[#E5E5E5] text-xs focus:outline-none focus:border-[#DC2626]"
+            />
+          </div>
+
+          <div className="pt-2 border-t border-[#F0F0F0] space-y-2.5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#737373]">
+              Secondary CTA Button
+            </p>
+            <input
+              type="text"
+              value={secondaryBtnLabel}
+              onChange={(e) => setSecondaryBtnLabel(e.target.value)}
+              placeholder="HOURS & LOCATION"
+              className="w-full h-9 px-3 rounded-lg border border-[#E5E5E5] text-xs focus:outline-none focus:border-[#DC2626]"
+            />
+            <input
+              type="text"
+              value={secondaryBtnLabelKh}
+              onChange={(e) => setSecondaryBtnLabelKh(e.target.value)}
+              placeholder="ម៉ោងបើក និងទីតាំង"
+              className="font-khmer w-full h-9 px-3 rounded-lg border border-[#E5E5E5] text-xs focus:outline-none focus:border-[#DC2626]"
+            />
+            <input
+              type="text"
+              value={secondaryBtnHref}
+              onChange={(e) => setSecondaryBtnHref(e.target.value)}
+              placeholder="/contact"
+              className="w-full h-9 px-3 rounded-lg border border-[#E5E5E5] text-xs focus:outline-none focus:border-[#DC2626]"
+            />
+          </div>
         </div>
 
         <ImageUploadField

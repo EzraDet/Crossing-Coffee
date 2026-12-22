@@ -67,6 +67,16 @@ export interface Banner {
   subtitle_kh?: string;
   title: string;
   title_kh?: string;
+  sub_headline?: string;
+  sub_headline_kh?: string;
+  description?: string;
+  description_kh?: string;
+  primary_btn_label?: string;
+  primary_btn_label_kh?: string;
+  primary_btn_href?: string;
+  secondary_btn_label?: string;
+  secondary_btn_label_kh?: string;
+  secondary_btn_href?: string;
   image_url: string;
   is_active: boolean;
 }
@@ -91,6 +101,29 @@ export interface SiteSettings {
   copyright_text: string;
   telegram_link: string;
   messenger_link: string;
+  contact_intro?: string;
+  contact_intro_kh?: string;
+  contact_address?: string;
+  contact_address_kh?: string;
+  payment_title?: string;
+  payment_title_kh?: string;
+  payment_description?: string;
+  payment_description_kh?: string;
+  hours_mon_fri?: string;
+  hours_sat_sun?: string;
+  google_maps_url?: string;
+  google_maps_embed_url?: string;
+  contact_form_subtitle?: string;
+  contact_form_subtitle_kh?: string;
+}
+
+export interface ContactMessage {
+  id: string;
+  name: string;
+  phone: string;
+  message: string;
+  is_read: boolean;
+  created_at: string;
 }
 
 export interface StorefrontData {

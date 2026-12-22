@@ -69,6 +69,7 @@ export interface Translations {
   tabOrders: string;
   tabReports: string;
   tabBanners: string;
+  tabGetInTouch: string;
   tabSettings: string;
   tabMigration: string;
 
@@ -80,6 +81,7 @@ export interface Translations {
   subOrders: string;
   subReports: string;
   subBanners: string;
+  subGetInTouch: string;
   subSettings: string;
   subMigration: string;
 
@@ -254,6 +256,76 @@ export interface Translations {
   reportColRevenue: string;
   reportGrandTotal: string;
   reportNoData: string;
+
+  // Contact Page & Hero CTAs
+  heroDefaultSubHeadline: string;
+  heroDefaultDescription: string;
+  heroDefaultPrimaryBtn: string;
+  heroDefaultSecondaryBtn: string;
+  contactHeroScript: string;
+  contactHeroTitle: string;
+  contactSectionTitle: string;
+  openHoursTitle: string;
+  monFriLabel: string;
+  satSunLabel: string;
+  viewMenuBtn: string;
+  openInGoogleMaps: string;
+  mapNotConfigured: string;
+  getInTouchScript: string;
+  getInTouchTitle: string;
+  formNameLabel: string;
+  formNamePlaceholder: string;
+  formPhoneLabel: string;
+  formPhonePlaceholder: string;
+  formMessageLabel: string;
+  formMessagePlaceholder: string;
+  sendMessageBtn: string;
+  sendingMessageBtn: string;
+  messageSentSuccess: string;
+  messageSentError: string;
+
+  // Admin Get In Touch & Banner Extras
+  gitTabSettings: string;
+  gitTabMessages: string;
+  gitBannerSection: string;
+  gitBannerSectionDesc: string;
+  gitContactSection: string;
+  gitHoursSection: string;
+  gitMapsSection: string;
+  gitBannerSubHeadlineEn: string;
+  gitBannerSubHeadlineKh: string;
+  gitBannerDescEn: string;
+  gitBannerDescKh: string;
+  gitPrimaryBtnEn: string;
+  gitPrimaryBtnKh: string;
+  gitPrimaryBtnLink: string;
+  gitSecondaryBtnEn: string;
+  gitSecondaryBtnKh: string;
+  gitSecondaryBtnLink: string;
+  gitContactIntroEn: string;
+  gitContactIntroKh: string;
+  gitAddressEn: string;
+  gitAddressKh: string;
+  gitPaymentTitleEn: string;
+  gitPaymentTitleKh: string;
+  gitPaymentDescEn: string;
+  gitPaymentDescKh: string;
+  gitHoursMonFri: string;
+  gitHoursSatSun: string;
+  gitMapsUrlLabel: string;
+  gitMapsEmbedUrlLabel: string;
+  gitMapsEmbedHint: string;
+  gitFormSubtitleEn: string;
+  gitFormSubtitleKh: string;
+  gitSavedSuccess: string;
+  gitNoBannerHint: string;
+  msgMarkRead: string;
+  msgMarkUnread: string;
+  msgUnread: string;
+  msgRead: string;
+  msgEmptyTitle: string;
+  msgEmptyDesc: string;
+  msgTableMissingWarning: string;
 }
 
 export const translations: Record<Language, Translations> = {
@@ -320,6 +392,7 @@ export const translations: Record<Language, Translations> = {
     tabOrders: 'Orders',
     tabReports: 'Reports',
     tabBanners: 'Banners',
+    tabGetInTouch: 'Get In Touch',
     tabSettings: 'Store Settings',
     tabMigration: 'Migration',
 
@@ -329,7 +402,8 @@ export const translations: Record<Language, Translations> = {
     subAddOns: 'Manage dynamic food add-ons, optional extra pricing, and active visibility.',
     subOrders: 'Track customer orders, sugar levels, food add-ons, and fulfillment status.',
     subReports: 'Analyze daily sales, completed vs cancelled orders, and export Excel reports.',
-    subBanners: 'Customize the storefront hero subtitle, title, and background imagery.',
+    subBanners: 'Customize the storefront hero subtitle, title, description, buttons, and imagery.',
+    subGetInTouch: 'Manage Contact page details, open hours, Google Maps, banner CTAs, and customer messages.',
     subSettings: 'Edit shop name, logo, navbar links, footer content, and contact channels.',
     subMigration: 'Supabase SQL schema, RLS policies, and coffee-assets storage setup script.',
 
@@ -494,6 +568,76 @@ export const translations: Record<Language, Translations> = {
     reportColRevenue: 'Daily Revenue ($)',
     reportGrandTotal: 'GRAND TOTAL',
     reportNoData: 'No orders found for the selected date range.',
+
+    heroDefaultSubHeadline: 'Speciality Fine Coffee',
+    heroDefaultDescription:
+      'Sip into bliss with our handcrafted specialty brews. Check our live café menu, sizes, and toppings before you visit Crossing Coffee in Phnom Penh, Cambodia.',
+    heroDefaultPrimaryBtn: 'EXPLORE OUR MENU',
+    heroDefaultSecondaryBtn: 'HOURS & LOCATION',
+    contactHeroScript: 'Get In',
+    contactHeroTitle: 'CONTACT',
+    contactSectionTitle: 'CONTACT',
+    openHoursTitle: 'OPEN HOURS',
+    monFriLabel: 'MON - FRI',
+    satSunLabel: 'SAT - SUN',
+    viewMenuBtn: 'VIEW MENU',
+    openInGoogleMaps: 'OPEN IN GOOGLE MAPS',
+    mapNotConfigured: 'Google Maps embed URL is not configured yet.',
+    getInTouchScript: 'Get',
+    getInTouchTitle: 'IN TOUCH',
+    formNameLabel: 'YOUR NAME',
+    formNamePlaceholder: 'John Smith',
+    formPhoneLabel: 'YOUR PHONE NUMBER',
+    formPhonePlaceholder: '+855 (0) 12 345 678',
+    formMessageLabel: 'MESSAGE',
+    formMessagePlaceholder: "Tell us what you're looking for...",
+    sendMessageBtn: 'SEND MESSAGE',
+    sendingMessageBtn: 'SENDING...',
+    messageSentSuccess: 'Thank you! Your message has been sent. We will get back to you soon.',
+    messageSentError: 'Unable to send message. Please try again.',
+
+    gitTabSettings: 'Page & Location Settings',
+    gitTabMessages: 'Customer Messages',
+    gitBannerSection: 'Hero Banner Description & Action Buttons',
+    gitBannerSectionDesc: 'Edit the sub-headline, short paragraph, and two CTA buttons shown on the home page hero banner.',
+    gitContactSection: 'Contact & In-Store Payment Info',
+    gitHoursSection: 'Open Hours',
+    gitMapsSection: 'Google Maps & Form Subtitle',
+    gitBannerSubHeadlineEn: 'Sub-Headline (EN)',
+    gitBannerSubHeadlineKh: 'Sub-Headline (KM)',
+    gitBannerDescEn: 'Short Description (EN)',
+    gitBannerDescKh: 'Short Description (KM)',
+    gitPrimaryBtnEn: 'Primary Gold Button Label (EN)',
+    gitPrimaryBtnKh: 'Primary Gold Button Label (KM)',
+    gitPrimaryBtnLink: 'Primary Button Link / Anchor',
+    gitSecondaryBtnEn: 'Secondary Outline Button Label (EN)',
+    gitSecondaryBtnKh: 'Secondary Outline Button Label (KM)',
+    gitSecondaryBtnLink: 'Secondary Button Link / Route',
+    gitContactIntroEn: 'Contact Intro Paragraph (EN)',
+    gitContactIntroKh: 'Contact Intro Paragraph (KM)',
+    gitAddressEn: 'Shop Address (EN)',
+    gitAddressKh: 'Shop Address (KM)',
+    gitPaymentTitleEn: 'Payment Option Title (EN)',
+    gitPaymentTitleKh: 'Payment Option Title (KM)',
+    gitPaymentDescEn: 'Payment Option Description (EN)',
+    gitPaymentDescKh: 'Payment Option Description (KM)',
+    gitHoursMonFri: 'MON - FRI Hours',
+    gitHoursSatSun: 'SAT - SUN Hours',
+    gitMapsUrlLabel: 'Google Maps Direct Link URL',
+    gitMapsEmbedUrlLabel: 'Google Maps Embed iframe URL',
+    gitMapsEmbedHint: 'Paste the src URL from Google Maps → Share → Embed a map.',
+    gitFormSubtitleEn: 'Inquiry Form Subtitle (EN)',
+    gitFormSubtitleKh: 'Inquiry Form Subtitle (KM)',
+    gitSavedSuccess: 'Page & location settings saved successfully.',
+    gitNoBannerHint: 'No active banner found yet. Saving will create a default active banner.',
+    msgMarkRead: 'Mark as Read',
+    msgMarkUnread: 'Mark Unread',
+    msgUnread: 'New',
+    msgRead: 'Read',
+    msgEmptyTitle: 'No customer messages yet',
+    msgEmptyDesc: 'Messages submitted from the Contact / Get In Touch form will appear here.',
+    msgTableMissingWarning:
+      'The contact_messages table has not been created in Supabase yet. Run the SQL migration script from the Migration tab to enable saving and viewing customer messages.',
   },
   km: {
     navHome: 'ទំព័រដើម',
@@ -558,6 +702,7 @@ export const translations: Record<Language, Translations> = {
     tabOrders: 'ការកម្ម៉ង់',
     tabReports: 'របាយការណ៍លក់',
     tabBanners: 'បដាផ្សព្វផ្សាយ',
+    tabGetInTouch: 'ទំនាក់ទំនង',
     tabSettings: 'ការកំណត់ហាង',
     tabMigration: 'មូលដ្ឋានទិន្នន័យ',
 
@@ -567,7 +712,8 @@ export const translations: Record<Language, Translations> = {
     subAddOns: 'គ្រប់គ្រងគ្រឿងបន្ថែមអាហារ តម្លៃបន្ថែម និងស្ថានភាពបង្ហាញ។',
     subOrders: 'តាមដានការកម្ម៉ង់អតិថិជន កម្រិតស្ករ គ្រឿងបន្ថែម និងស្ថានភាព។',
     subReports: 'វិភាគការលក់ប្រចាំថ្ងៃ ការកម្ម៉ង់ជោគជ័យ ឬបោះបង់ និងទាញយក Excel។',
-    subBanners: 'កែសម្រួលចំណងជើង រូបភាពផ្ទៃខាងក្រោយ និងពាក្យស្វាគមន៍។',
+    subBanners: 'កែសម្រួលចំណងជើង ការពិពណ៌នា ប៊ូតុង និងរូបភាពផ្ទៃខាងក្រោយ។',
+    subGetInTouch: 'គ្រប់គ្រងទំព័រទំនាក់ទំនង ម៉ោងបើក Google Maps ប៊ូតុងបដា និងសារអតិថិជន។',
     subSettings: 'កែប្រែឈ្មោះហាង ឡូហ្គោ តំណភ្ជាប់ និងព័ត៌មានទំនាក់ទំនង។',
     subMigration: 'ស្គ្រីប Supabase SQL និងការកំណត់កន្លែងផ្ទុករូបភាព។',
 
@@ -732,6 +878,76 @@ export const translations: Record<Language, Translations> = {
     reportColRevenue: 'ចំណូលសរុបប្រចាំថ្ងៃ ($)',
     reportGrandTotal: 'សរុបរួម',
     reportNoData: 'មិនមានការកម្ម៉ង់នៅក្នុងចន្លោះកាលបរិច្ឆេទនេះទេ។',
+
+    heroDefaultSubHeadline: 'កាហ្វេពិសេសគុណភាពខ្ពស់',
+    heroDefaultDescription:
+      'រីករាយជាមួយកាហ្វេឆុងដោយដៃដ៏ឈ្ងុយឆ្ងាញ់របស់យើង។ ពិនិត្យមើលម៉ឺនុយ ទំហំ និងគ្រឿងបន្ថែមផ្ទាល់មុនពេលអញ្ជើញមកកាន់ Crossing Coffee នៅភ្នំពេញ។',
+    heroDefaultPrimaryBtn: 'មើលម៉ឺនុយរបស់យើង',
+    heroDefaultSecondaryBtn: 'ម៉ោងបើក និងទីតាំង',
+    contactHeroScript: 'Get In',
+    contactHeroTitle: 'ទំនាក់ទំនង',
+    contactSectionTitle: 'ទំនាក់ទំនង',
+    openHoursTitle: 'ម៉ោងបើកហាង',
+    monFriLabel: 'ច័ន្ទ - សុក្រ',
+    satSunLabel: 'សៅរ៍ - អាទិត្យ',
+    viewMenuBtn: 'មើលម៉ឺនុយ',
+    openInGoogleMaps: 'បើកក្នុង GOOGLE MAPS',
+    mapNotConfigured: 'មិនទាន់បានកំណត់តំណផែនទី Google Maps នៅឡើយទេ។',
+    getInTouchScript: 'Get',
+    getInTouchTitle: 'IN TOUCH',
+    formNameLabel: 'ឈ្មោះរបស់អ្នក',
+    formNamePlaceholder: 'ឈ្មោះពេញ',
+    formPhoneLabel: 'លេខទូរស័ព្ទរបស់អ្នក',
+    formPhonePlaceholder: '+855 (0) 12 345 678',
+    formMessageLabel: 'សារ',
+    formMessagePlaceholder: 'សូមសរសេរសំណួរ ឬសំណូមពររបស់អ្នក...',
+    sendMessageBtn: 'ផ្ញើសារ',
+    sendingMessageBtn: 'កំពុងផ្ញើ...',
+    messageSentSuccess: 'សូមអរគុណ! សាររបស់អ្នកត្រូវបានផ្ញើដោយជោគជ័យ។',
+    messageSentError: 'មិនអាចផ្ញើសារបានទេ។ សូមព្យាយាមម្តងទៀត។',
+
+    gitTabSettings: 'ការកំណត់ទំព័រ និងទីតាំង',
+    gitTabMessages: 'សារអតិថិជន',
+    gitBannerSection: 'ការពិពណ៌នាបដា និងប៊ូតុងសកម្មភាព',
+    gitBannerSectionDesc: 'កែសម្រួលចំណងជើងរង ការពិពណ៌នាខ្លី និងប៊ូតុងទាំងពីរនៅលើបដាទំព័រដើម។',
+    gitContactSection: 'ព័ត៌មានទំនាក់ទំនង និងការទូទាត់',
+    gitHoursSection: 'ម៉ោងបើកហាង',
+    gitMapsSection: 'ផែនទី Google Maps និងអត្ថបទទម្រង់សារ',
+    gitBannerSubHeadlineEn: 'ចំណងជើងរងបដា (EN)',
+    gitBannerSubHeadlineKh: 'ចំណងជើងរងបដា (KM)',
+    gitBannerDescEn: 'ការពិពណ៌នាខ្លី (EN)',
+    gitBannerDescKh: 'ការពិពណ៌នាខ្លី (KM)',
+    gitPrimaryBtnEn: 'អត្ថបទប៊ូតុងមាសទី១ (EN)',
+    gitPrimaryBtnKh: 'អត្ថបទប៊ូតុងមាសទី១ (KM)',
+    gitPrimaryBtnLink: 'តំណភ្ជាប់ប៊ូតុងទី១',
+    gitSecondaryBtnEn: 'អត្ថបទប៊ូតុងទី២ (EN)',
+    gitSecondaryBtnKh: 'អត្ថបទប៊ូតុងទី២ (KM)',
+    gitSecondaryBtnLink: 'តំណភ្ជាប់ប៊ូតុងទី២',
+    gitContactIntroEn: 'អត្ថបទណែនាំទំនាក់ទំនង (EN)',
+    gitContactIntroKh: 'អត្ថបទណែនាំទំនាក់ទំនង (KM)',
+    gitAddressEn: 'អាសយដ្ឋានហាង (EN)',
+    gitAddressKh: 'អាសយដ្ឋានហាង (KM)',
+    gitPaymentTitleEn: 'ចំណងជើងការទូទាត់ (EN)',
+    gitPaymentTitleKh: 'ចំណងជើងការទូទាត់ (KM)',
+    gitPaymentDescEn: 'ការពិពណ៌នាការទូទាត់ (EN)',
+    gitPaymentDescKh: 'ការពិពណ៌នាការទូទាត់ (KM)',
+    gitHoursMonFri: 'ម៉ោង ច័ន្ទ - សុក្រ',
+    gitHoursSatSun: 'ម៉ោង សៅរ៍ - អាទិត្យ',
+    gitMapsUrlLabel: 'តំណភ្ជាប់ Google Maps ផ្ទាល់',
+    gitMapsEmbedUrlLabel: 'តំណ Embed iframe របស់ Google Maps',
+    gitMapsEmbedHint: 'ចម្លង src URL ពី Google Maps → Share → Embed a map។',
+    gitFormSubtitleEn: 'ចំណងជើងរងទម្រង់សារ (EN)',
+    gitFormSubtitleKh: 'ចំណងជើងរងទម្រង់សារ (KM)',
+    gitSavedSuccess: 'បានរក្សាទុកការកំណត់ទំព័រ និងទីតាំងដោយជោគជ័យ។',
+    gitNoBannerHint: 'មិនទាន់មានបដាសកម្មទេ។ ការរក្សាទុកនឹងបង្កើតបដាថ្មីមួយ។',
+    msgMarkRead: 'សម្គាល់ថាបានអាន',
+    msgMarkUnread: 'សម្គាល់ថាមិនទាន់អាន',
+    msgUnread: 'ថ្មី',
+    msgRead: 'បានអាន',
+    msgEmptyTitle: 'មិនទាន់មានសារអតិថិជនទេ',
+    msgEmptyDesc: 'សារដែលផ្ញើតាមទម្រង់ Contact / Get In Touch នឹងបង្ហាញនៅទីនេះ។',
+    msgTableMissingWarning:
+      'តារាង contact_messages មិនទាន់ត្រូវបានបង្កើតនៅក្នុង Supabase ទេ។ សូមដំណើរការស្គ្រីប SQL ពីផ្ទាំងមូលដ្ឋានទិន្នន័យ។',
   },
 };
 

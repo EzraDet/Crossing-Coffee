@@ -2,6 +2,7 @@ import type {
   AddOn,
   Banner,
   Category,
+  ContactMessage,
   DashboardSummary,
   Order,
   OrderItem,
@@ -23,28 +24,63 @@ export function getAdminToken(): string | null {
   return adminToken;
 }
 
-const DEFAULT_SETTINGS: SiteSettings = {
+export const DEFAULT_BANNER_FIELDS = {
+  sub_headline: 'Speciality Fine Coffee',
+  sub_headline_kh: 'កាហ្វេពិសេសគុណភាពខ្ពស់',
+  description:
+    'Sip into bliss with our handcrafted specialty brews. Check our live café menu, sizes, and toppings before you visit Crossing Coffee in Phnom Penh, Cambodia.',
+  description_kh:
+    'រីករាយជាមួយកាហ្វេឆុងដោយដៃដ៏ឈ្ងុយឆ្ងាញ់របស់យើង។ ពិនិត្យមើលម៉ឺនុយ ទំហំ និងគ្រឿងបន្ថែមផ្ទាល់មុនពេលអញ្ជើញមកកាន់ Crossing Coffee នៅភ្នំពេញ។',
+  primary_btn_label: 'EXPLORE OUR MENU',
+  primary_btn_label_kh: 'មើលម៉ឺនុយរបស់យើង',
+  primary_btn_href: '#menu-section',
+  secondary_btn_label: 'HOURS & LOCATION',
+  secondary_btn_label_kh: 'ម៉ោងបើក និងទីតាំង',
+  secondary_btn_href: '/contact',
+};
+
+export const DEFAULT_SETTINGS: SiteSettings = {
   id: 1,
   shop_name: 'CROSSING COFFEE',
   logo_url: '',
   nav_links: [
     { label: 'HOME', href: '#home' },
     { label: 'MENU', href: '#menu' },
-    { label: 'CONTACT', href: '#contact' },
+    { label: 'CONTACT', href: '/contact' },
   ],
   overview_text:
     'Crossing Coffee is a welcoming local coffee bar serving handcrafted espresso, refreshing iced drinks, and freshly prepared Cambodian dishes every morning.',
   overview_text_kh:
     'Crossing Coffee គឺជាហាងកាហ្វេក្នុងស្រុកដ៏កក់ក្តៅ ដែលបម្រើកាហ្វេអេសប្រេសសូ ភេសជ្ជៈត្រជាក់ និងអាហារខ្មែរស្រស់ៗរៀងរាល់ព្រឹក។',
   contact_email: 'hello@crossingcoffee.com',
-  opening_hours: 'Mon–Fri: 6:30 AM – 8:00 PM\nSat–Sun: 7:00 AM – 9:00 PM',
+  opening_hours: 'Mon–Fri: 6:30 AM – 7:30 PM\nSat–Sun: 6:30 AM – 8:00 PM',
   contact_phones: '012 345 678 / 098 765 432',
-  location_text: 'Crossing Coffee, Cambodia\nStreet 271, Toul Kork, Phnom Penh',
+  location_text: 'Crossing Coffee, Cambodia\n#211, Toulkork, Sensok, PhnomPenh',
   location_text_kh:
-    'Crossing Coffee កម្ពុជា\nផ្លូវ 271 សង្កាត់ទួលគោក រាជធានីភ្នំពេញ',
+    'Crossing Coffee កម្ពុជា\n#211, ទួលគោក, សែនសុខ, ភ្នំពេញ',
   copyright_text: '© 2026 CROSSING COFFEE. All rights reserved.',
   telegram_link: 'https://t.me/crossingcoffee',
   messenger_link: 'https://m.me/crossingcoffee',
+  contact_intro:
+    'With our passion for coffee and warm neighborhood hospitality, we serve freshly roasted espresso, iced signature drinks, and Cambodian favorites every day. Reach out anytime for group orders, takeaway, or catering.',
+  contact_intro_kh:
+    'ជាមួយនឹងការស្រឡាញ់កាហ្វេ និងបដិសណ្ឋារកិច្ចដ៏កក់ក្តៅ យើងបម្រើកាហ្វេអេសប្រេសសូ ភេសជ្ជៈត្រជាក់ និងអាហារខ្មែរជារៀងរាល់ថ្ងៃ។ សូមទាក់ទងមកយើងគ្រប់ពេលសម្រាប់ការកម្ម៉ង់ជាក្រុម ឬសេវាកម្មម្ហូបអាហារ។',
+  contact_address: '#211, Toulkork, Sensok, PhnomPenh',
+  contact_address_kh: '#211, ទួលគោក, សែនសុខ, ភ្នំពេញ',
+  payment_title: 'IN-STORE PAYMENT OPTION',
+  payment_title_kh: 'ជម្រើសទូទាត់នៅហាង',
+  payment_description: 'Cash and instant Bakong KHQR accepted at the counter.',
+  payment_description_kh: 'ទទួលសាច់ប្រាក់ និងការទូទាត់ Bakong KHQR រហ័សនៅបញ្ជរ។',
+  hours_mon_fri: '6:30 AM - 7:30 PM',
+  hours_sat_sun: '6:30 AM - 8:00 PM',
+  google_maps_url:
+    'https://www.google.com/maps/search/?api=1&query=Toul+Kork+Phnom+Penh+Cambodia',
+  google_maps_embed_url:
+    'https://maps.google.com/maps?q=Toul+Kork,+Phnom+Penh,+Cambodia&t=&z=14&ie=UTF8&iwloc=&output=embed',
+  contact_form_subtitle:
+    'Questions about our drinks, group orders, or private coffee catering? Write us a note.',
+  contact_form_subtitle_kh:
+    'មានសំណួរអំពីភេសជ្ជៈ ការកម្ម៉ង់ជាក្រុម ឬសេវាកាហ្វេសម្រាប់កម្មវិធីផ្សេងៗ? សូមផ្ញើសារមកយើង។',
 };
 
 function requireSupabase() {
@@ -152,9 +188,66 @@ function normalizeBanner(row: Record<string, unknown>): Banner {
     subtitle_kh: typeof row.subtitle_kh === 'string' ? row.subtitle_kh : undefined,
     title: String(row.title || ''),
     title_kh: typeof row.title_kh === 'string' ? row.title_kh : undefined,
+    sub_headline:
+      typeof row.sub_headline === 'string' && row.sub_headline.trim()
+        ? row.sub_headline
+        : DEFAULT_BANNER_FIELDS.sub_headline,
+    sub_headline_kh:
+      typeof row.sub_headline_kh === 'string' && row.sub_headline_kh.trim()
+        ? row.sub_headline_kh
+        : DEFAULT_BANNER_FIELDS.sub_headline_kh,
+    description:
+      typeof row.description === 'string' && row.description.trim()
+        ? row.description
+        : DEFAULT_BANNER_FIELDS.description,
+    description_kh:
+      typeof row.description_kh === 'string' && row.description_kh.trim()
+        ? row.description_kh
+        : DEFAULT_BANNER_FIELDS.description_kh,
+    primary_btn_label:
+      typeof row.primary_btn_label === 'string' && row.primary_btn_label.trim()
+        ? row.primary_btn_label
+        : DEFAULT_BANNER_FIELDS.primary_btn_label,
+    primary_btn_label_kh:
+      typeof row.primary_btn_label_kh === 'string' && row.primary_btn_label_kh.trim()
+        ? row.primary_btn_label_kh
+        : DEFAULT_BANNER_FIELDS.primary_btn_label_kh,
+    primary_btn_href:
+      typeof row.primary_btn_href === 'string' && row.primary_btn_href.trim()
+        ? row.primary_btn_href
+        : DEFAULT_BANNER_FIELDS.primary_btn_href,
+    secondary_btn_label:
+      typeof row.secondary_btn_label === 'string' && row.secondary_btn_label.trim()
+        ? row.secondary_btn_label
+        : DEFAULT_BANNER_FIELDS.secondary_btn_label,
+    secondary_btn_label_kh:
+      typeof row.secondary_btn_label_kh === 'string' && row.secondary_btn_label_kh.trim()
+        ? row.secondary_btn_label_kh
+        : DEFAULT_BANNER_FIELDS.secondary_btn_label_kh,
+    secondary_btn_href:
+      typeof row.secondary_btn_href === 'string' && row.secondary_btn_href.trim()
+        ? row.secondary_btn_href
+        : DEFAULT_BANNER_FIELDS.secondary_btn_href,
     image_url: String(row.image_url || ''),
     is_active: Boolean(row.is_active),
   };
+}
+
+function normalizeContactMessage(row: Record<string, unknown>): ContactMessage {
+  return {
+    id: String(row.id),
+    name: String(row.name || ''),
+    phone: String(row.phone || ''),
+    message: String(row.message || ''),
+    is_read: Boolean(row.is_read),
+    created_at: String(row.created_at || new Date().toISOString()),
+  };
+}
+
+function strOrDefault(value: unknown, fallback?: string): string {
+  return typeof value === 'string' && value.trim().length > 0
+    ? value
+    : fallback || '';
 }
 
 function normalizeSettings(row: Record<string, unknown> | null): SiteSettings {
@@ -183,22 +276,70 @@ function normalizeSettings(row: Record<string, unknown> | null): SiteSettings {
     copyright_text: String(row.copyright_text ?? DEFAULT_SETTINGS.copyright_text),
     telegram_link: String(row.telegram_link ?? DEFAULT_SETTINGS.telegram_link),
     messenger_link: String(row.messenger_link ?? DEFAULT_SETTINGS.messenger_link),
+    contact_intro: strOrDefault(row.contact_intro, DEFAULT_SETTINGS.contact_intro),
+    contact_intro_kh: strOrDefault(row.contact_intro_kh, DEFAULT_SETTINGS.contact_intro_kh),
+    contact_address: strOrDefault(row.contact_address, DEFAULT_SETTINGS.contact_address),
+    contact_address_kh: strOrDefault(row.contact_address_kh, DEFAULT_SETTINGS.contact_address_kh),
+    payment_title: strOrDefault(row.payment_title, DEFAULT_SETTINGS.payment_title),
+    payment_title_kh: strOrDefault(row.payment_title_kh, DEFAULT_SETTINGS.payment_title_kh),
+    payment_description: strOrDefault(
+      row.payment_description,
+      DEFAULT_SETTINGS.payment_description
+    ),
+    payment_description_kh: strOrDefault(
+      row.payment_description_kh,
+      DEFAULT_SETTINGS.payment_description_kh
+    ),
+    hours_mon_fri: strOrDefault(row.hours_mon_fri, DEFAULT_SETTINGS.hours_mon_fri),
+    hours_sat_sun: strOrDefault(row.hours_sat_sun, DEFAULT_SETTINGS.hours_sat_sun),
+    google_maps_url: strOrDefault(row.google_maps_url, DEFAULT_SETTINGS.google_maps_url),
+    google_maps_embed_url: strOrDefault(
+      row.google_maps_embed_url,
+      DEFAULT_SETTINGS.google_maps_embed_url
+    ),
+    contact_form_subtitle: strOrDefault(
+      row.contact_form_subtitle,
+      DEFAULT_SETTINGS.contact_form_subtitle
+    ),
+    contact_form_subtitle_kh: strOrDefault(
+      row.contact_form_subtitle_kh,
+      DEFAULT_SETTINGS.contact_form_subtitle_kh
+    ),
   };
 }
 
-function validateSafeUrl(raw: string): string {
+function validateSafeUrl(raw: string, allowHash = false): string {
   const trimmed = (raw || '').trim();
   if (!trimmed) return '';
   if (trimmed.startsWith('/')) return trimmed;
+  if (allowHash && trimmed.startsWith('#')) return trimmed;
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
       return parsed.toString();
     }
   } catch {
-    throw new Error('Image or link URL must be a relative path or http/https URL.');
+    throw new Error(
+      allowHash
+        ? 'URL must start with #, /, http://, or https://.'
+        : 'Image or link URL must be a relative path or http/https URL.'
+    );
   }
   throw new Error('Image or link URL must use http:// or https://.');
+}
+
+export function safeEmbedMapUrl(raw?: string): string | null {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 // Direct Supabase Client API (works on Vercel static SPA & AI Studio preview)
@@ -637,26 +778,52 @@ export const api = {
         .neq('id', '00000000-0000-0000-0000-000000000000');
     }
 
-    const payload = {
+    const corePayload = {
       subtitle: (banner.subtitle || '').trim(),
-      subtitle_kh: (banner.subtitle_kh || '').trim(),
       title: banner.title.trim(),
-      title_kh: (banner.title_kh || '').trim(),
       image_url: validateSafeUrl(banner.image_url),
       is_active: Boolean(banner.is_active),
     };
 
+    const fullPayload = {
+      ...corePayload,
+      subtitle_kh: (banner.subtitle_kh || '').trim(),
+      title_kh: (banner.title_kh || '').trim(),
+      sub_headline: (banner.sub_headline || '').trim(),
+      sub_headline_kh: (banner.sub_headline_kh || '').trim(),
+      description: (banner.description || '').trim(),
+      description_kh: (banner.description_kh || '').trim(),
+      primary_btn_label: (banner.primary_btn_label || '').trim(),
+      primary_btn_label_kh: (banner.primary_btn_label_kh || '').trim(),
+      primary_btn_href: validateSafeUrl(banner.primary_btn_href || '#menu-section', true),
+      secondary_btn_label: (banner.secondary_btn_label || '').trim(),
+      secondary_btn_label_kh: (banner.secondary_btn_label_kh || '').trim(),
+      secondary_btn_href: validateSafeUrl(banner.secondary_btn_href || '/contact', true),
+    };
+
     let { data, error } = await client
       .from('banners')
-      .insert(payload)
+      .insert(fullPayload)
       .select('*')
       .single();
 
     if (error && isMissingColumnError(error)) {
-      const { subtitle_kh: _sk, title_kh: _tk, ...fallback } = payload;
+      const bilingualFallback = {
+        ...corePayload,
+        subtitle_kh: fullPayload.subtitle_kh,
+        title_kh: fullPayload.title_kh,
+      };
       ({ data, error } = await client
         .from('banners')
-        .insert(fallback)
+        .insert(bilingualFallback)
+        .select('*')
+        .single());
+    }
+
+    if (error && isMissingColumnError(error)) {
+      ({ data, error } = await client
+        .from('banners')
+        .insert(corePayload)
         .select('*')
         .single());
     }
@@ -675,6 +842,12 @@ export const api = {
     if (typeof payload.image_url === 'string') {
       payload.image_url = validateSafeUrl(payload.image_url);
     }
+    if (typeof payload.primary_btn_href === 'string') {
+      payload.primary_btn_href = validateSafeUrl(payload.primary_btn_href, true);
+    }
+    if (typeof payload.secondary_btn_href === 'string') {
+      payload.secondary_btn_href = validateSafeUrl(payload.secondary_btn_href, true);
+    }
 
     let { data, error } = await client
       .from('banners')
@@ -684,13 +857,37 @@ export const api = {
       .single();
 
     if (error && isMissingColumnError(error)) {
-      const { subtitle_kh: _sk, title_kh: _tk, ...fallback } = payload;
+      const extendedKeys = [
+        'sub_headline',
+        'sub_headline_kh',
+        'description',
+        'description_kh',
+        'primary_btn_label',
+        'primary_btn_label_kh',
+        'primary_btn_href',
+        'secondary_btn_label',
+        'secondary_btn_label_kh',
+        'secondary_btn_href',
+      ];
+      const bilingualFallback: Record<string, unknown> = { ...payload };
+      extendedKeys.forEach((k) => delete bilingualFallback[k]);
       ({ data, error } = await client
         .from('banners')
-        .update(fallback)
+        .update(bilingualFallback)
         .eq('id', id)
         .select('*')
         .single());
+
+      if (error && isMissingColumnError(error)) {
+        delete bilingualFallback.subtitle_kh;
+        delete bilingualFallback.title_kh;
+        ({ data, error } = await client
+          .from('banners')
+          .update(bilingualFallback)
+          .eq('id', id)
+          .select('*')
+          .single());
+      }
     }
 
     throwIfError(error, 'Failed to update banner.');
@@ -701,6 +898,87 @@ export const api = {
     const client = requireSupabase();
     const { error } = await client.from('banners').delete().eq('id', id);
     throwIfError(error, 'Failed to delete banner.');
+    return { ok: true };
+  },
+
+  // ---------- Contact Messages (Get In Touch Form) ----------
+  async submitContactMessage(payload: {
+    name: string;
+    phone: string;
+    message: string;
+  }): Promise<ContactMessage> {
+    const client = requireSupabase();
+    const name = payload.name.trim();
+    const phone = payload.phone.trim();
+    const message = payload.message.trim();
+
+    if (!name) throw new Error('Please enter your name.');
+    if (phone.length < 4) throw new Error('Please enter a valid phone number.');
+    if (!message) throw new Error('Please enter your message.');
+
+    const id = generateId();
+    const created_at = new Date().toISOString();
+    const newRow = {
+      id,
+      name,
+      phone,
+      message,
+      is_read: false,
+    };
+
+    // Intentionally omit .select() so anon visitors can INSERT messages under strict
+    // RLS without needing SELECT permission on other customers' messages.
+    const { error } = await client.from('contact_messages').insert(newRow);
+    if (error && isMissingTableError(error)) {
+      throw new Error(
+        'The contact_messages table is not created yet. Please run the SQL migration script in Supabase SQL Editor.'
+      );
+    }
+    throwIfError(error, 'Failed to send message.');
+
+    return { ...newRow, created_at };
+  },
+
+  async getContactMessages(): Promise<{
+    messages: ContactMessage[];
+    tableMissing: boolean;
+  }> {
+    const client = requireSupabase();
+    const { data, error } = await client
+      .from('contact_messages')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (error && isMissingTableError(error)) {
+      return { messages: [], tableMissing: true };
+    }
+    throwIfError(error, 'Failed to load contact messages.');
+    return {
+      messages: (data || []).map((row) =>
+        normalizeContactMessage(row as Record<string, unknown>)
+      ),
+      tableMissing: false,
+    };
+  },
+
+  async markContactMessageRead(
+    id: string,
+    is_read: boolean
+  ): Promise<ContactMessage> {
+    const client = requireSupabase();
+    const { data, error } = await client
+      .from('contact_messages')
+      .update({ is_read })
+      .eq('id', id)
+      .select('*')
+      .single();
+    throwIfError(error, 'Failed to update message status.');
+    return normalizeContactMessage(data as Record<string, unknown>);
+  },
+
+  async deleteContactMessage(id: string): Promise<{ ok: boolean }> {
+    const client = requireSupabase();
+    const { error } = await client.from('contact_messages').delete().eq('id', id);
+    throwIfError(error, 'Failed to delete message.');
     return { ok: true };
   },
 
@@ -730,6 +1008,12 @@ export const api = {
     if (typeof payload.messenger_link === 'string') {
       payload.messenger_link = validateSafeUrl(payload.messenger_link);
     }
+    if (typeof payload.google_maps_url === 'string') {
+      payload.google_maps_url = validateSafeUrl(payload.google_maps_url);
+    }
+    if (typeof payload.google_maps_embed_url === 'string') {
+      payload.google_maps_embed_url = validateSafeUrl(payload.google_maps_embed_url);
+    }
 
     let { data, error } = await client
       .from('site_settings')
@@ -738,12 +1022,39 @@ export const api = {
       .single();
 
     if (error && isMissingColumnError(error)) {
-      const { overview_text_kh: _ok, location_text_kh: _lk, ...fallback } = payload;
+      const extendedKeys = [
+        'contact_intro',
+        'contact_intro_kh',
+        'contact_address',
+        'contact_address_kh',
+        'payment_title',
+        'payment_title_kh',
+        'payment_description',
+        'payment_description_kh',
+        'hours_mon_fri',
+        'hours_sat_sun',
+        'google_maps_url',
+        'google_maps_embed_url',
+        'contact_form_subtitle',
+        'contact_form_subtitle_kh',
+      ];
+      const fallback: Record<string, unknown> = { ...payload };
+      extendedKeys.forEach((k) => delete fallback[k]);
       ({ data, error } = await client
         .from('site_settings')
         .upsert(fallback)
         .select('*')
         .single());
+
+      if (error && isMissingColumnError(error)) {
+        delete fallback.overview_text_kh;
+        delete fallback.location_text_kh;
+        ({ data, error } = await client
+          .from('site_settings')
+          .upsert(fallback)
+          .select('*')
+          .single());
+      }
     }
 
     throwIfError(error, 'Failed to save store settings.');

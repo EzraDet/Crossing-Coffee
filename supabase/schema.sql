@@ -75,6 +75,16 @@ create table if not exists public.banners (
   subtitle_kh text not null default 'សូមស្វាគមន៍មកកាន់',
   title text not null default 'CROSSING COFFEE',
   title_kh text not null default 'ក្រស៊ីង កាហ្វេ',
+  sub_headline text not null default 'Speciality Fine Coffee',
+  sub_headline_kh text not null default 'កាហ្វេពិសេសគុណភាពខ្ពស់',
+  description text not null default 'Sip into bliss with our handcrafted specialty brews. Check our live café menu, sizes, and toppings before you visit Crossing Coffee in Phnom Penh, Cambodia.',
+  description_kh text not null default 'រីករាយជាមួយកាហ្វេឆុងដោយដៃដ៏ឈ្ងុយឆ្ងាញ់របស់យើង។ ពិនិត្យមើលម៉ឺនុយ ទំហំ និងគ្រឿងបន្ថែមផ្ទាល់មុនពេលអញ្ជើញមកកាន់ Crossing Coffee នៅភ្នំពេញ។',
+  primary_btn_label text not null default 'EXPLORE OUR MENU',
+  primary_btn_label_kh text not null default 'មើលម៉ឺនុយរបស់យើង',
+  primary_btn_href text not null default '#menu-section',
+  secondary_btn_label text not null default 'HOURS & LOCATION',
+  secondary_btn_label_kh text not null default 'ម៉ោងបើក និងទីតាំង',
+  secondary_btn_href text not null default '/contact',
   image_url text not null default '',
   is_active boolean not null default false
 );
@@ -84,24 +94,75 @@ create table if not exists public.site_settings (
   id integer primary key default 1 check (id = 1),
   shop_name text not null default 'CROSSING COFFEE',
   logo_url text not null default '',
-  nav_links jsonb not null default '[{"label":"HOME","href":"#home"},{"label":"MENU","href":"#menu"},{"label":"CONTACT","href":"#contact"}]'::jsonb,
+  nav_links jsonb not null default '[{"label":"HOME","href":"#home"},{"label":"MENU","href":"#menu"},{"label":"CONTACT","href":"/contact"}]'::jsonb,
   overview_text text not null default 'Crossing Coffee is a welcoming local coffee bar serving handcrafted espresso, refreshing iced drinks, and freshly prepared Cambodian dishes every morning.',
   overview_text_kh text not null default 'Crossing Coffee គឺជាហាងកាហ្វេក្នុងស្រុកដ៏កក់ក្តៅ ដែលបម្រើកាហ្វេអេសប្រេសសូ ភេសជ្ជៈត្រជាក់ និងអាហារខ្មែរស្រស់ៗរៀងរាល់ព្រឹក។',
   contact_email text not null default 'hello@crossingcoffee.com',
-  opening_hours text not null default E'Mon–Fri: 6:30 AM – 8:00 PM\nSat–Sun: 7:00 AM – 9:00 PM',
+  opening_hours text not null default E'Mon–Fri: 6:30 AM – 7:30 PM\nSat–Sun: 6:30 AM – 8:00 PM',
   contact_phones text not null default '012 345 678 / 098 765 432',
-  location_text text not null default E'Crossing Coffee, Cambodia\nStreet 271, Toul Kork, Phnom Penh\nOrder ahead for fast pickup or local delivery.',
-  location_text_kh text not null default E'Crossing Coffee កម្ពុជា\nផ្លូវ 271 សង្កាត់ទួលគោក រាជធានីភ្នំពេញ\nកម្ម៉ង់ជាមុនសម្រាប់មកយកផ្ទាល់ ឬដឹកជញ្ជូន។',
+  location_text text not null default E'Crossing Coffee, Cambodia\n#211, Toulkork, Sensok, PhnomPenh',
+  location_text_kh text not null default E'Crossing Coffee កម្ពុជា\n#211, ទួលគោក, សែនសុខ, ភ្នំពេញ',
   copyright_text text not null default '© 2026 CROSSING COFFEE. All rights reserved.',
   telegram_link text not null default 'https://t.me/crossingcoffee',
-  messenger_link text not null default 'https://m.me/crossingcoffee'
+  messenger_link text not null default 'https://m.me/crossingcoffee',
+  contact_intro text not null default 'With our passion for coffee and warm neighborhood hospitality, we serve freshly roasted espresso, iced signature drinks, and Cambodian favorites every day. Reach out anytime for group orders, takeaway, or catering.',
+  contact_intro_kh text not null default 'ជាមួយនឹងការស្រឡាញ់កាហ្វេ និងបដិសណ្ឋារកិច្ចដ៏កក់ក្តៅ យើងបម្រើកាហ្វេអេសប្រេសសូ ភេសជ្ជៈត្រជាក់ និងអាហារខ្មែរជារៀងរាល់ថ្ងៃ។',
+  contact_address text not null default '#211, Toulkork, Sensok, PhnomPenh',
+  contact_address_kh text not null default '#211, ទួលគោក, សែនសុខ, ភ្នំពេញ',
+  payment_title text not null default 'IN-STORE PAYMENT OPTION',
+  payment_title_kh text not null default 'ជម្រើសទូទាត់នៅហាង',
+  payment_description text not null default 'Cash and instant Bakong KHQR accepted at the counter.',
+  payment_description_kh text not null default 'ទទួលសាច់ប្រាក់ និងការទូទាត់ Bakong KHQR រហ័សនៅបញ្ជរ។',
+  hours_mon_fri text not null default '6:30 AM - 7:30 PM',
+  hours_sat_sun text not null default '6:30 AM - 8:00 PM',
+  google_maps_url text not null default 'https://www.google.com/maps/search/?api=1&query=Toul+Kork+Phnom+Penh+Cambodia',
+  google_maps_embed_url text not null default 'https://maps.google.com/maps?q=Toul+Kork,+Phnom+Penh,+Cambodia&t=&z=14&ie=UTF8&iwloc=&output=embed',
+  contact_form_subtitle text not null default 'Questions about our drinks, group orders, or private coffee catering? Write us a note.',
+  contact_form_subtitle_kh text not null default 'មានសំណួរអំពីភេសជ្ជៈ ការកម្ម៉ង់ជាក្រុម ឬសេវាកាហ្វេសម្រាប់កម្មវិធីផ្សេងៗ? សូមផ្ញើសារមកយើង។'
 );
 
--- Safe bilingual column upgrades for existing installations
+-- Contact Messages (Get In Touch Form)
+create table if not exists public.contact_messages (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  phone text not null,
+  message text not null,
+  is_read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_contact_messages_created on public.contact_messages(created_at desc);
+
+-- Safe column upgrades for existing installations
 alter table public.banners add column if not exists subtitle_kh text not null default 'សូមស្វាគមន៍មកកាន់';
 alter table public.banners add column if not exists title_kh text not null default 'ក្រស៊ីង កាហ្វេ';
+alter table public.banners add column if not exists sub_headline text not null default 'Speciality Fine Coffee';
+alter table public.banners add column if not exists sub_headline_kh text not null default 'កាហ្វេពិសេសគុណភាពខ្ពស់';
+alter table public.banners add column if not exists description text not null default 'Sip into bliss with our handcrafted specialty brews. Check our live café menu, sizes, and toppings before you visit Crossing Coffee in Phnom Penh, Cambodia.';
+alter table public.banners add column if not exists description_kh text not null default '';
+alter table public.banners add column if not exists primary_btn_label text not null default 'EXPLORE OUR MENU';
+alter table public.banners add column if not exists primary_btn_label_kh text not null default 'មើលម៉ឺនុយរបស់យើង';
+alter table public.banners add column if not exists primary_btn_href text not null default '#menu-section';
+alter table public.banners add column if not exists secondary_btn_label text not null default 'HOURS & LOCATION';
+alter table public.banners add column if not exists secondary_btn_label_kh text not null default 'ម៉ោងបើក និងទីតាំង';
+alter table public.banners add column if not exists secondary_btn_href text not null default '/contact';
+
 alter table public.site_settings add column if not exists overview_text_kh text not null default '';
 alter table public.site_settings add column if not exists location_text_kh text not null default '';
+alter table public.site_settings add column if not exists contact_intro text not null default '';
+alter table public.site_settings add column if not exists contact_intro_kh text not null default '';
+alter table public.site_settings add column if not exists contact_address text not null default '#211, Toulkork, Sensok, PhnomPenh';
+alter table public.site_settings add column if not exists contact_address_kh text not null default '';
+alter table public.site_settings add column if not exists payment_title text not null default 'IN-STORE PAYMENT OPTION';
+alter table public.site_settings add column if not exists payment_title_kh text not null default '';
+alter table public.site_settings add column if not exists payment_description text not null default 'Cash and instant Bakong KHQR accepted at the counter.';
+alter table public.site_settings add column if not exists payment_description_kh text not null default '';
+alter table public.site_settings add column if not exists hours_mon_fri text not null default '6:30 AM - 7:30 PM';
+alter table public.site_settings add column if not exists hours_sat_sun text not null default '6:30 AM - 8:00 PM';
+alter table public.site_settings add column if not exists google_maps_url text not null default '';
+alter table public.site_settings add column if not exists google_maps_embed_url text not null default '';
+alter table public.site_settings add column if not exists contact_form_subtitle text not null default '';
+alter table public.site_settings add column if not exists contact_form_subtitle_kh text not null default '';
 
 -- ============================================================
 -- 2. ROW LEVEL SECURITY (RLS) & POLICIES
@@ -118,6 +179,7 @@ alter table public.add_ons enable row level security;
 alter table public.orders enable row level security;
 alter table public.banners enable row level security;
 alter table public.site_settings enable row level security;
+alter table public.contact_messages enable row level security;
 
 -- Clean up any legacy policies before applying tightened rules
 drop policy if exists "Public can read categories" on public.categories;
@@ -126,6 +188,7 @@ drop policy if exists "Public can read published products" on public.products;
 drop policy if exists "Public can read active banners" on public.banners;
 drop policy if exists "Public can read site settings" on public.site_settings;
 drop policy if exists "Public can create orders" on public.orders;
+drop policy if exists "Public can create contact messages" on public.contact_messages;
 drop policy if exists "Admin manages categories" on public.categories;
 drop policy if exists "Admin manages products" on public.products;
 drop policy if exists "Admin manages add_ons" on public.add_ons;
@@ -135,6 +198,7 @@ drop policy if exists "Admin updates orders" on public.orders;
 drop policy if exists "Admin deletes orders" on public.orders;
 drop policy if exists "Admin manages banners" on public.banners;
 drop policy if exists "Admin manages site settings" on public.site_settings;
+drop policy if exists "Admin manages contact messages" on public.contact_messages;
 
 -- Public (anon) read-only catalog & settings policies
 create policy "Public can read categories"
@@ -201,6 +265,18 @@ create policy "Admin manages banners"
 
 create policy "Admin manages site settings"
   on public.site_settings for all
+  to authenticated
+  using (true)
+  with check (true);
+
+-- Public (anon) contact form submission only (no SELECT / UPDATE / DELETE)
+create policy "Public can create contact messages"
+  on public.contact_messages for insert
+  to anon
+  with check (true);
+
+create policy "Admin manages contact messages"
+  on public.contact_messages for all
   to authenticated
   using (true)
   with check (true);
