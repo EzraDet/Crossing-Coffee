@@ -153,19 +153,19 @@ export const Storefront: React.FC<StorefrontProps> = ({
       </header>
 
       {/* Hero Banner */}
-      <section className="relative h-[280px] sm:h-[340px] flex items-center justify-center overflow-hidden hero-espresso-gradient">
+      <section className="relative h-[450px] sm:h-[520px] md:h-[600px] max-h-[600px] w-full overflow-hidden hero-espresso-gradient">
         {banner?.image_url && (
           <>
             <img
               src={banner.image_url}
               alt={banner.title}
               referrerPolicy="no-referrer"
-              className="absolute inset-0 w-full h-full object-cover opacity-50"
+              className="absolute inset-0 object-cover w-full h-full opacity-55"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#1E1815]/90 via-[#1E1815]/60 to-[#191310]/70" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#1E1815]/90 via-[#1E1815]/55 to-[#191310]/70" />
           </>
         )}
-        <div className="relative z-10 text-center px-6">
+        <div className="relative z-10 flex flex-col items-center justify-center text-center h-full px-4">
           <p className="font-editorial italic text-xl sm:text-2xl text-[#E8DFD5]/90 tracking-wide">
             {isKhmer && banner?.subtitle_kh
               ? banner.subtitle_kh
