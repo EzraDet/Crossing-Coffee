@@ -57,6 +57,31 @@ create table if not exists public.add_ons (
   sort_order integer not null default 0
 );
 
+-- Cup Sizes (dynamic cup sizes shown on Home Customize section & Product Modal)
+create table if not exists public.cup_sizes (
+  id uuid primary key default gen_random_uuid(),
+  name_en text not null,
+  name_kh text not null default '',
+  short_code text not null default '',
+  extra_price numeric(10,2) not null default 0 check (extra_price >= 0),
+  sort_order integer not null default 0,
+  is_active boolean not null default true
+);
+
+create index if not exists idx_cup_sizes_order on public.cup_sizes(sort_order);
+
+-- Sugar Levels (dynamic sweetness levels shown on Home Customize section & Product Modal)
+create table if not exists public.sugar_levels (
+  id uuid primary key default gen_random_uuid(),
+  label_en text not null,
+  label_kh text not null default '',
+  percentage text not null,
+  sort_order integer not null default 0,
+  is_active boolean not null default true
+);
+
+create index if not exists idx_sugar_levels_order on public.sugar_levels(sort_order);
+
 -- Orders
 create table if not exists public.orders (
   id uuid primary key default gen_random_uuid(),
@@ -123,7 +148,8 @@ create table if not exists public.site_settings (
   google_maps_url text not null default 'https://www.google.com/maps/search/?api=1&query=Toul+Kork+Phnom+Penh+Cambodia',
   google_maps_embed_url text not null default 'https://maps.google.com/maps?q=Toul+Kork,+Phnom+Penh,+Cambodia&t=&z=14&ie=UTF8&iwloc=&output=embed',
   contact_form_subtitle text not null default 'Questions about our drinks, group orders, or private coffee catering? Write us a note.',
-  contact_form_subtitle_kh text not null default 'មានសំណួរអំពីភេសជ្ជៈ ការកម្ម៉ង់ជាក្រុម ឬសេវាកាហ្វេសម្រាប់កម្មវិធីផ្សេងៗ? សូមផ្ញើសារមកយើង។'
+  contact_form_subtitle_kh text not null default 'មានសំណួរអំពីភេសជ្ជៈ ការកម្ម៉ង់ជាក្រុម ឬសេវាកាហ្វេសម្រាប់កម្មវិធីផ្សេងៗ? សូមផ្ញើសារមកយើង។',
+  show_customize_section boolean not null default true
 );
 
 -- Contact Messages (Get In Touch Form)
@@ -189,6 +215,7 @@ alter table public.site_settings add column if not exists google_maps_url text n
 alter table public.site_settings add column if not exists google_maps_embed_url text not null default '';
 alter table public.site_settings add column if not exists contact_form_subtitle text not null default '';
 alter table public.site_settings add column if not exists contact_form_subtitle_kh text not null default '';
+alter table public.site_settings add column if not exists show_customize_section boolean not null default true;
 
 -- ============================================================
 -- 2. ROW LEVEL SECURITY (RLS) & POLICIES
@@ -202,6 +229,8 @@ alter table public.site_settings add column if not exists contact_form_subtitle_
 alter table public.categories enable row level security;
 alter table public.products enable row level security;
 alter table public.add_ons enable row level security;
+alter table public.cup_sizes enable row level security;
+alter table public.sugar_levels enable row level security;
 alter table public.orders enable row level security;
 alter table public.banners enable row level security;
 alter table public.site_settings enable row level security;
@@ -210,6 +239,8 @@ alter table public.contact_messages enable row level security;
 -- Clean up any legacy policies before applying tightened rules
 drop policy if exists "Public can read categories" on public.categories;
 drop policy if exists "Public can read active add_ons" on public.add_ons;
+drop policy if exists "Public can read active cup_sizes" on public.cup_sizes;
+drop policy if exists "Public can read active sugar_levels" on public.sugar_levels;
 drop policy if exists "Public can read published products" on public.products;
 drop policy if exists "Public can read active banners" on public.banners;
 drop policy if exists "Public can read site settings" on public.site_settings;
@@ -218,6 +249,8 @@ drop policy if exists "Public can create contact messages" on public.contact_mes
 drop policy if exists "Admin manages categories" on public.categories;
 drop policy if exists "Admin manages products" on public.products;
 drop policy if exists "Admin manages add_ons" on public.add_ons;
+drop policy if exists "Admin manages cup_sizes" on public.cup_sizes;
+drop policy if exists "Admin manages sugar_levels" on public.sugar_levels;
 drop policy if exists "Admin manages orders" on public.orders;
 drop policy if exists "Admin reads orders" on public.orders;
 drop policy if exists "Admin updates orders" on public.orders;
@@ -239,6 +272,16 @@ create policy "Public can read published products"
 
 create policy "Public can read active add_ons"
   on public.add_ons for select
+  to anon
+  using (is_active = true);
+
+create policy "Public can read active cup_sizes"
+  on public.cup_sizes for select
+  to anon
+  using (is_active = true);
+
+create policy "Public can read active sugar_levels"
+  on public.sugar_levels for select
   to anon
   using (is_active = true);
 
@@ -273,6 +316,18 @@ create policy "Admin manages products"
 
 create policy "Admin manages add_ons"
   on public.add_ons for all
+  to authenticated
+  using (true)
+  with check (true);
+
+create policy "Admin manages cup_sizes"
+  on public.cup_sizes for all
+  to authenticated
+  using (true)
+  with check (true);
+
+create policy "Admin manages sugar_levels"
+  on public.sugar_levels for all
   to authenticated
   using (true)
   with check (true);
@@ -321,6 +376,20 @@ insert into public.add_ons (id, name_en, name_kh, extra_price, is_active, sort_o
   ('55555555-5555-4555-8555-555555555501', 'Soup Broth', 'ទឹកស៊ុប', 0.00, true, 0),
   ('55555555-5555-4555-8555-555555555502', 'Clear Soup', 'ស៊ុប', 0.00, true, 1),
   ('55555555-5555-4555-8555-555555555503', 'Extra Vegetables', 'បន្លែថែម', 0.00, true, 2)
+on conflict (id) do nothing;
+
+insert into public.cup_sizes (id, name_en, name_kh, short_code, extra_price, sort_order, is_active) values
+  ('66666666-6666-4666-8666-666666666601', 'Medium', 'ទំហំកណ្តាល', 'M', 0.00, 0, true),
+  ('66666666-6666-4666-8666-666666666602', 'Large', 'ទំហំធំ', 'L', 0.50, 1, true),
+  ('66666666-6666-4666-8666-666666666603', 'Extra Large', 'ទំហំធំពិសេស', 'XL', 0.75, 2, true)
+on conflict (id) do nothing;
+
+insert into public.sugar_levels (id, label_en, label_kh, percentage, sort_order, is_active) values
+  ('77777777-7777-4777-8777-777777777701', 'No Sugar', 'មិនផ្អែម', '0%', 0, true),
+  ('77777777-7777-4777-8777-777777777702', 'Less Sugar', 'ផ្អែមតិច', '25%', 1, true),
+  ('77777777-7777-4777-8777-777777777703', 'Normal Sugar', 'ផ្អែមល្មម', '50%', 2, true),
+  ('77777777-7777-4777-8777-777777777704', 'Sweet', 'ផ្អែម', '70%', 3, true),
+  ('77777777-7777-4777-8777-777777777705', 'Extra Sweet', 'ផ្អែមខ្លាំង', '100%', 4, true)
 on conflict (id) do nothing;
 
 insert into public.products (

@@ -3,6 +3,7 @@ import type {
   Banner,
   Category,
   ContactMessage,
+  CupSize,
   DashboardSummary,
   Order,
   OrderItem,
@@ -10,6 +11,7 @@ import type {
   Product,
   SiteSettings,
   StorefrontData,
+  SugarLevelOption,
 } from '../types';
 import { supabase } from './supabase';
 
@@ -81,7 +83,81 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     'Questions about our drinks, group orders, or private coffee catering? Write us a note.',
   contact_form_subtitle_kh:
     'មានសំណួរអំពីភេសជ្ជៈ ការកម្ម៉ង់ជាក្រុម ឬសេវាកាហ្វេសម្រាប់កម្មវិធីផ្សេងៗ? សូមផ្ញើសារមកយើង។',
+  show_customize_section: true,
 };
+
+export const DEFAULT_CUP_SIZES: CupSize[] = [
+  {
+    id: 'default-size-m',
+    name_en: 'Medium',
+    name_kh: 'ទំហំកណ្តាល',
+    short_code: 'M',
+    extra_price: 0,
+    is_active: true,
+    sort_order: 0,
+  },
+  {
+    id: 'default-size-l',
+    name_en: 'Large',
+    name_kh: 'ទំហំធំ',
+    short_code: 'L',
+    extra_price: 0.5,
+    is_active: true,
+    sort_order: 1,
+  },
+  {
+    id: 'default-size-xl',
+    name_en: 'Extra Large',
+    name_kh: 'ទំហំធំពិសេស',
+    short_code: 'XL',
+    extra_price: 0.75,
+    is_active: true,
+    sort_order: 2,
+  },
+];
+
+export const DEFAULT_SUGAR_LEVELS: SugarLevelOption[] = [
+  {
+    id: 'default-sugar-0',
+    label_en: 'No Sugar',
+    label_kh: 'គ្មានស្ករ',
+    percentage: '0%',
+    is_active: true,
+    sort_order: 0,
+  },
+  {
+    id: 'default-sugar-25',
+    label_en: 'Less Sugar',
+    label_kh: 'ផ្អែមតិច',
+    percentage: '25%',
+    is_active: true,
+    sort_order: 1,
+  },
+  {
+    id: 'default-sugar-50',
+    label_en: 'Normal Sugar',
+    label_kh: 'ផ្អែមល្មម',
+    percentage: '50%',
+    is_active: true,
+    sort_order: 2,
+  },
+  {
+    id: 'default-sugar-70',
+    label_en: 'Sweet',
+    label_kh: 'ផ្អែម',
+    percentage: '70%',
+    is_active: true,
+    sort_order: 3,
+  },
+  {
+    id: 'default-sugar-100',
+    label_en: 'Extra Sweet',
+    label_kh: 'ផ្អែមខ្លាំង',
+    percentage: '100%',
+    is_active: true,
+    sort_order: 4,
+  },
+];
 
 function requireSupabase() {
   if (!supabase) {
@@ -180,6 +256,35 @@ function normalizeAddOn(row: Record<string, unknown>): AddOn {
     name_kh: String(row.name_kh || ''),
     extra_price: Number(row.extra_price || 0),
     is_active: Boolean(row.is_active),
+    sort_order: Number(row.sort_order || 0),
+  };
+}
+
+function normalizeCupSize(row: Record<string, unknown>): CupSize {
+  return {
+    id: String(row.id),
+    name_en: String(row.name_en || ''),
+    name_kh: String(row.name_kh || ''),
+    short_code: String(row.short_code || ''),
+    extra_price: Number(row.extra_price || 0),
+    is_active:
+      row.is_active === undefined || row.is_active === null
+        ? true
+        : Boolean(row.is_active),
+    sort_order: Number(row.sort_order || 0),
+  };
+}
+
+function normalizeSugarLevel(row: Record<string, unknown>): SugarLevelOption {
+  return {
+    id: String(row.id),
+    label_en: String(row.label_en || ''),
+    label_kh: String(row.label_kh || ''),
+    percentage: String(row.percentage || ''),
+    is_active:
+      row.is_active === undefined || row.is_active === null
+        ? true
+        : Boolean(row.is_active),
     sort_order: Number(row.sort_order || 0),
   };
 }
@@ -326,6 +431,11 @@ function normalizeSettings(row: Record<string, unknown> | null): SiteSettings {
       row.contact_form_subtitle_kh,
       DEFAULT_SETTINGS.contact_form_subtitle_kh
     ),
+    show_customize_section:
+      row.show_customize_section === undefined ||
+      row.show_customize_section === null
+        ? true
+        : Boolean(row.show_customize_section),
   };
 }
 
@@ -368,27 +478,50 @@ export const api = {
   // ---------- Public Storefront ----------
   async getStorefront(): Promise<StorefrontData> {
     const client = requireSupabase();
-    const [categoriesRes, productsRes, addOnsRes, bannersRes, settingsRes] =
-      await Promise.all([
-        client.from('categories').select('*').order('sort_order', { ascending: true }),
-        client
-          .from('products')
-          .select('*')
-          .eq('is_published', true)
-          .order('created_at', { ascending: false }),
-        client
-          .from('add_ons')
-          .select('*')
-          .eq('is_active', true)
-          .order('sort_order', { ascending: true }),
-        client.from('banners').select('*').eq('is_active', true).limit(1),
-        client.from('site_settings').select('*').eq('id', 1).maybeSingle(),
-      ]);
+    const [
+      categoriesRes,
+      productsRes,
+      addOnsRes,
+      cupSizesRes,
+      sugarLevelsRes,
+      bannersRes,
+      settingsRes,
+    ] = await Promise.all([
+      client.from('categories').select('*').order('sort_order', { ascending: true }),
+      client
+        .from('products')
+        .select('*')
+        .eq('is_published', true)
+        .order('created_at', { ascending: false }),
+      client
+        .from('add_ons')
+        .select('*')
+        .eq('is_active', true)
+        .order('sort_order', { ascending: true }),
+      client
+        .from('cup_sizes')
+        .select('*')
+        .eq('is_active', true)
+        .order('sort_order', { ascending: true }),
+      client
+        .from('sugar_levels')
+        .select('*')
+        .eq('is_active', true)
+        .order('sort_order', { ascending: true }),
+      client.from('banners').select('*').eq('is_active', true).limit(1),
+      client.from('site_settings').select('*').eq('id', 1).maybeSingle(),
+    ]);
 
     throwIfError(categoriesRes.error, 'Failed to load categories.');
     throwIfError(productsRes.error, 'Failed to load products.');
     if (addOnsRes.error && !isMissingTableError(addOnsRes.error)) {
       throwIfError(addOnsRes.error, 'Failed to load add-ons.');
+    }
+    if (cupSizesRes.error && !isMissingTableError(cupSizesRes.error)) {
+      throwIfError(cupSizesRes.error, 'Failed to load cup sizes.');
+    }
+    if (sugarLevelsRes.error && !isMissingTableError(sugarLevelsRes.error)) {
+      throwIfError(sugarLevelsRes.error, 'Failed to load sugar levels.');
     }
     throwIfError(bannersRes.error, 'Failed to load banner.');
     throwIfError(settingsRes.error, 'Failed to load site settings.');
@@ -404,13 +537,23 @@ export const api = {
       : (addOnsRes.data || []).map((a) =>
           normalizeAddOn(a as Record<string, unknown>)
         );
+    const cupSizes = cupSizesRes.error
+      ? DEFAULT_CUP_SIZES
+      : (cupSizesRes.data || []).map((s) =>
+          normalizeCupSize(s as Record<string, unknown>)
+        );
+    const sugarLevels = sugarLevelsRes.error
+      ? DEFAULT_SUGAR_LEVELS
+      : (sugarLevelsRes.data || []).map((l) =>
+          normalizeSugarLevel(l as Record<string, unknown>)
+        );
     const bannerRow = (bannersRes.data || [])[0] as Record<string, unknown> | undefined;
     const banner = bannerRow ? normalizeBanner(bannerRow) : null;
     const settings = normalizeSettings(
       (settingsRes.data as Record<string, unknown> | null) ?? null
     );
 
-    return { categories, products, addOns, banner, settings };
+    return { categories, products, addOns, cupSizes, sugarLevels, banner, settings };
   },
 
   async placeOrder(payload: {
@@ -421,6 +564,8 @@ export const api = {
     product_id: string;
     quantity: number;
     selected_sugar?: string | null;
+    selected_cup_size?: string | null;
+    selected_cup_size_id?: string | null;
     selected_add_ons?: string[];
     selected_add_on_ids?: string[];
   }): Promise<Order> {
@@ -486,7 +631,47 @@ export const api = {
       }
     }
 
-    const unitPrice = Number((baseUnitPrice + addOnsTotal).toFixed(2));
+    // Resolve authoritative active cup size extra price when ordering drinks
+    let resolvedCupSize: string | null = null;
+    let resolvedCupSizeId: string | null = null;
+    let cupSizeExtra = 0;
+
+    if (
+      product.options_type === 'sugar_level' &&
+      payload.selected_cup_size_id
+    ) {
+      if (payload.selected_cup_size_id.startsWith('default-size-')) {
+        const fallbackSize = DEFAULT_CUP_SIZES.find(
+          (s) => s.id === payload.selected_cup_size_id
+        );
+        if (fallbackSize) {
+          resolvedCupSizeId = fallbackSize.id;
+          resolvedCupSize = fallbackSize.short_code
+            ? `${fallbackSize.name_en} (${fallbackSize.short_code})`
+            : fallbackSize.name_en;
+          cupSizeExtra = Number(fallbackSize.extra_price || 0);
+        }
+      } else {
+        const { data: sizeRow, error: sizeError } = await client
+          .from('cup_sizes')
+          .select('*')
+          .eq('id', payload.selected_cup_size_id)
+          .eq('is_active', true)
+          .maybeSingle();
+        if (!sizeError && sizeRow) {
+          const normalized = normalizeCupSize(sizeRow as Record<string, unknown>);
+          resolvedCupSizeId = normalized.id;
+          resolvedCupSize = normalized.short_code
+            ? `${normalized.name_en} (${normalized.short_code})`
+            : normalized.name_en;
+          cupSizeExtra = Number(normalized.extra_price || 0);
+        } else if (payload.selected_cup_size) {
+          resolvedCupSize = payload.selected_cup_size;
+        }
+      }
+    }
+
+    const unitPrice = Number((baseUnitPrice + cupSizeExtra + addOnsTotal).toFixed(2));
     const totalAmount = Number((unitPrice * quantity).toFixed(2));
 
     const item: OrderItem = {
@@ -496,6 +681,9 @@ export const api = {
       option_type: product.options_type,
       selected_sugar:
         product.options_type === 'sugar_level' ? payload.selected_sugar || '50%' : null,
+      selected_cup_size: resolvedCupSize,
+      selected_cup_size_id: resolvedCupSizeId,
+      cup_size_extra: Number(cupSizeExtra.toFixed(2)),
       selected_add_ons: product.options_type === 'add_ons' ? resolvedAddOnNames : [],
       selected_add_on_ids: product.options_type === 'add_ons' ? resolvedAddOnIds : [],
       add_ons_total: Number(addOnsTotal.toFixed(2)),
@@ -817,6 +1005,165 @@ export const api = {
     return { ok: true };
   },
 
+  // ---------- Cup Sizes CRUD ----------
+  async getAdminCupSizes(): Promise<{ items: CupSize[]; tableMissing: boolean }> {
+    const client = requireSupabase();
+    const { data, error } = await client
+      .from('cup_sizes')
+      .select('*')
+      .order('sort_order', { ascending: true });
+    if (error && isMissingTableError(error)) {
+      return { items: DEFAULT_CUP_SIZES, tableMissing: true };
+    }
+    throwIfError(error, 'Failed to load cup sizes.');
+    return {
+      items: (data || []).map((row) =>
+        normalizeCupSize(row as Record<string, unknown>)
+      ),
+      tableMissing: false,
+    };
+  },
+
+  async createCupSize(size: Omit<CupSize, 'id'>): Promise<CupSize> {
+    const client = requireSupabase();
+    const { data, error } = await client
+      .from('cup_sizes')
+      .insert({
+        name_en: size.name_en.trim(),
+        name_kh: (size.name_kh || '').trim(),
+        short_code: (size.short_code || '').trim().toUpperCase(),
+        extra_price: Number(size.extra_price || 0),
+        is_active: Boolean(size.is_active),
+        sort_order: Number(size.sort_order || 0),
+      })
+      .select('*')
+      .single();
+    if (error && isMissingTableError(error)) {
+      throw new Error(
+        'The cup_sizes table is not created yet. Please run the SQL migration script in Supabase SQL Editor.'
+      );
+    }
+    throwIfError(error, 'Failed to create cup size.');
+    return normalizeCupSize(data as Record<string, unknown>);
+  },
+
+  async updateCupSize(
+    id: string,
+    size: Partial<Omit<CupSize, 'id'>>
+  ): Promise<CupSize> {
+    const client = requireSupabase();
+    const payload: Record<string, unknown> = { ...size };
+    if (typeof payload.name_en === 'string') payload.name_en = payload.name_en.trim();
+    if (typeof payload.name_kh === 'string') payload.name_kh = payload.name_kh.trim();
+    if (typeof payload.short_code === 'string') {
+      payload.short_code = payload.short_code.trim().toUpperCase();
+    }
+    const { data, error } = await client
+      .from('cup_sizes')
+      .update(payload)
+      .eq('id', id)
+      .select('*')
+      .single();
+    throwIfError(error, 'Failed to update cup size.');
+    return normalizeCupSize(data as Record<string, unknown>);
+  },
+
+  async toggleCupSizeActive(id: string, is_active: boolean): Promise<CupSize> {
+    return this.updateCupSize(id, { is_active });
+  },
+
+  async deleteCupSize(id: string): Promise<{ ok: boolean }> {
+    const client = requireSupabase();
+    const { error } = await client.from('cup_sizes').delete().eq('id', id);
+    throwIfError(error, 'Failed to delete cup size.');
+    return { ok: true };
+  },
+
+  // ---------- Sugar Levels CRUD ----------
+  async getAdminSugarLevels(): Promise<{
+    items: SugarLevelOption[];
+    tableMissing: boolean;
+  }> {
+    const client = requireSupabase();
+    const { data, error } = await client
+      .from('sugar_levels')
+      .select('*')
+      .order('sort_order', { ascending: true });
+    if (error && isMissingTableError(error)) {
+      return { items: DEFAULT_SUGAR_LEVELS, tableMissing: true };
+    }
+    throwIfError(error, 'Failed to load sugar levels.');
+    return {
+      items: (data || []).map((row) =>
+        normalizeSugarLevel(row as Record<string, unknown>)
+      ),
+      tableMissing: false,
+    };
+  },
+
+  async createSugarLevel(
+    level: Omit<SugarLevelOption, 'id'>
+  ): Promise<SugarLevelOption> {
+    const client = requireSupabase();
+    const { data, error } = await client
+      .from('sugar_levels')
+      .insert({
+        label_en: level.label_en.trim(),
+        label_kh: (level.label_kh || '').trim(),
+        percentage: level.percentage.trim(),
+        is_active: Boolean(level.is_active),
+        sort_order: Number(level.sort_order || 0),
+      })
+      .select('*')
+      .single();
+    if (error && isMissingTableError(error)) {
+      throw new Error(
+        'The sugar_levels table is not created yet. Please run the SQL migration script in Supabase SQL Editor.'
+      );
+    }
+    throwIfError(error, 'Failed to create sugar level.');
+    return normalizeSugarLevel(data as Record<string, unknown>);
+  },
+
+  async updateSugarLevel(
+    id: string,
+    level: Partial<Omit<SugarLevelOption, 'id'>>
+  ): Promise<SugarLevelOption> {
+    const client = requireSupabase();
+    const payload: Record<string, unknown> = { ...level };
+    if (typeof payload.label_en === 'string') {
+      payload.label_en = payload.label_en.trim();
+    }
+    if (typeof payload.label_kh === 'string') {
+      payload.label_kh = payload.label_kh.trim();
+    }
+    if (typeof payload.percentage === 'string') {
+      payload.percentage = payload.percentage.trim();
+    }
+    const { data, error } = await client
+      .from('sugar_levels')
+      .update(payload)
+      .eq('id', id)
+      .select('*')
+      .single();
+    throwIfError(error, 'Failed to update sugar level.');
+    return normalizeSugarLevel(data as Record<string, unknown>);
+  },
+
+  async toggleSugarLevelActive(
+    id: string,
+    is_active: boolean
+  ): Promise<SugarLevelOption> {
+    return this.updateSugarLevel(id, { is_active });
+  },
+
+  async deleteSugarLevel(id: string): Promise<{ ok: boolean }> {
+    const client = requireSupabase();
+    const { error } = await client.from('sugar_levels').delete().eq('id', id);
+    throwIfError(error, 'Failed to delete sugar level.');
+    return { ok: true };
+  },
+
   // ---------- Orders Management ----------
   async getAdminOrders(): Promise<Order[]> {
     const client = requireSupabase();
@@ -1132,6 +1479,11 @@ export const api = {
       .single();
 
     if (error && isMissingColumnError(error)) {
+      if (payload.show_customize_section === false) {
+        throw new Error(
+          'Missing show_customize_section column on site_settings table. Please run the SQL migration script in Supabase SQL Editor.'
+        );
+      }
       const extendedKeys = [
         'contact_intro',
         'contact_intro_kh',
@@ -1147,6 +1499,7 @@ export const api = {
         'google_maps_embed_url',
         'contact_form_subtitle',
         'contact_form_subtitle_kh',
+        'show_customize_section',
       ];
       const fallback: Record<string, unknown> = { ...payload };
       extendedKeys.forEach((k) => delete fallback[k]);

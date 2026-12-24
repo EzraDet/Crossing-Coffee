@@ -163,6 +163,35 @@ export interface Translations {
   noAddOnsForDish: string;
   addOnsSelectedCount: string;
 
+  // Customize Section (Storefront + Admin)
+  customizeSubtitle: string;
+  customizeHeading: string;
+  customizeCupSizesTitle: string;
+  customizeSugarLevelsTitle: string;
+  customizeToppingsTitle: string;
+  customizeFreeLabel: string;
+  customizeCupSizeLabel: string;
+  customizeTabSizes: string;
+  customizeTabSugar: string;
+  customizeTabToppings: string;
+  customizeShowOnHome: string;
+  customizeHideOnHome: string;
+  customizeHomeVisibilityTitle: string;
+  customizeHomeVisibilityDesc: string;
+  customizeAddSize: string;
+  customizeEditSize: string;
+  customizeSaveSize: string;
+  customizeShortCode: string;
+  customizeNoSizes: string;
+  customizeAddSugar: string;
+  customizeEditSugar: string;
+  customizeSaveSugar: string;
+  customizeLabelEn: string;
+  customizeLabelKh: string;
+  customizePercentage: string;
+  customizeNoSugar: string;
+  customizeTablesMissing: string;
+
   // Orders
   colCustomer: string;
   colOrderDetails: string;
@@ -429,7 +458,7 @@ export const translations: Record<Language, Translations> = {
     tabOverview: 'Overview',
     tabProducts: 'Products',
     tabCategories: 'Categories',
-    tabAddOns: 'Add-Ons',
+    tabAddOns: 'Customize & Add-Ons',
     tabOrders: 'Orders',
     tabReports: 'Reports',
     tabBanners: 'Banners',
@@ -441,7 +470,7 @@ export const translations: Record<Language, Translations> = {
     subOverview: 'Monitor incoming quick orders, revenue, and menu catalog health.',
     subProducts: 'Manage coffee, drinks, food items, stock quantities, pricing, and options.',
     subCategories: 'Organize menu categories with English & Khmer names and display order.',
-    subAddOns: 'Manage dynamic food add-ons, optional extra pricing, and active visibility.',
+    subAddOns: 'Manage cup sizes, sugar levels, toppings/add-ons, and Home page visibility.',
     subOrders: 'Track customer orders, sugar levels, food add-ons, and fulfillment status.',
     subReports: 'Analyze daily sales, completed vs cancelled orders, and export Excel reports.',
     subBanners: 'Customize the storefront hero subtitle, title, description, buttons, and imagery.',
@@ -521,6 +550,34 @@ export const translations: Record<Language, Translations> = {
     hintProductAddOns: 'Leave all unchecked to show every active add-on automatically.',
     noAddOnsForDish: 'No add-ons available right now.',
     addOnsSelectedCount: '{count} selected',
+
+    customizeSubtitle: 'Customize',
+    customizeHeading: 'Sizes, Sweetness & Add-Ons',
+    customizeCupSizesTitle: 'Cup Sizes',
+    customizeSugarLevelsTitle: 'SUGAR LEVELS',
+    customizeToppingsTitle: 'TOPPINGS EXTRAS',
+    customizeFreeLabel: 'Included',
+    customizeCupSizeLabel: 'CUP SIZE',
+    customizeTabSizes: 'Cup Sizes',
+    customizeTabSugar: 'Sugar Levels',
+    customizeTabToppings: 'Toppings / Add-Ons',
+    customizeShowOnHome: 'Visible on Home',
+    customizeHideOnHome: 'Hidden on Home',
+    customizeHomeVisibilityTitle: 'Home Page Section Visibility',
+    customizeHomeVisibilityDesc: 'Show or hide the "Customize: Sizes, Sweetness & Add-Ons" section above the footer.',
+    customizeAddSize: 'Add Cup Size',
+    customizeEditSize: 'Edit Cup Size',
+    customizeSaveSize: 'Save Cup Size',
+    customizeShortCode: 'Short Code',
+    customizeNoSizes: 'No cup sizes created yet.',
+    customizeAddSugar: 'Add Sugar Level',
+    customizeEditSugar: 'Edit Sugar Level',
+    customizeSaveSugar: 'Save Sugar Level',
+    customizeLabelEn: 'Label (EN)',
+    customizeLabelKh: 'Label (KM)',
+    customizePercentage: 'Percentage',
+    customizeNoSugar: 'No sugar levels created yet.',
+    customizeTablesMissing: 'The cup_sizes / sugar_levels tables have not been created in Supabase yet. Showing default options until you run the SQL migration script from the Migration tab.',
 
     colCustomer: 'Customer',
     colOrderDetails: 'Order Details',
@@ -778,7 +835,7 @@ export const translations: Record<Language, Translations> = {
     tabOverview: 'ទិដ្ឋភាពទូទៅ',
     tabProducts: 'ផលិតផល',
     tabCategories: 'ប្រភេទទំនិញ',
-    tabAddOns: 'គ្រឿងបន្ថែម',
+    tabAddOns: 'ទំហំ ស្ករ និងគ្រឿងបន្ថែម',
     tabOrders: 'ការកម្ម៉ង់',
     tabReports: 'របាយការណ៍លក់',
     tabBanners: 'បដាផ្សព្វផ្សាយ',
@@ -790,7 +847,7 @@ export const translations: Record<Language, Translations> = {
     subOverview: 'តាមដានការកម្ម៉ង់រហ័ស ចំណូល និងស្ថានភាពម៉ឺនុយទំនិញ។',
     subProducts: 'គ្រប់គ្រងកាហ្វេ ភេសជ្ជៈ អាហារ ស្តុក តម្លៃ និងជម្រើសបន្ថែម។',
     subCategories: 'រៀបចំប្រភេទទំនិញជាភាសាអង់គ្លេស និងភាសាខ្មែរ។',
-    subAddOns: 'គ្រប់គ្រងគ្រឿងបន្ថែមអាហារ តម្លៃបន្ថែម និងស្ថានភាពបង្ហាញ។',
+    subAddOns: 'គ្រប់គ្រងទំហំកែវ កម្រិតស្ករ គ្រឿងបន្ថែម និងការបង្ហាញលើទំព័រដើម។',
     subOrders: 'តាមដានការកម្ម៉ង់អតិថិជន កម្រិតស្ករ គ្រឿងបន្ថែម និងស្ថានភាព។',
     subReports: 'វិភាគការលក់ប្រចាំថ្ងៃ ការកម្ម៉ង់ជោគជ័យ ឬបោះបង់ និងទាញយក Excel។',
     subBanners: 'កែសម្រួលចំណងជើង ការពិពណ៌នា ប៊ូតុង និងរូបភាពផ្ទៃខាងក្រោយ។',
@@ -870,6 +927,34 @@ export const translations: Record<Language, Translations> = {
     hintProductAddOns: 'ទុកទទេទាំងអស់ ដើម្បីបង្ហាញគ្រឿងបន្ថែមសកម្មទាំងអស់ដោយស្វ័យប្រវត្តិ។',
     noAddOnsForDish: 'មិនមានគ្រឿងបន្ថែមសម្រាប់ជ្រើសរើសទេ។',
     addOnsSelectedCount: 'បានជ្រើស {count}',
+
+    customizeSubtitle: 'ប្ដូរតាមចំណូលចិត្ត',
+    customizeHeading: 'ទំហំ កម្រិតស្ករ និងគ្រឿងបន្ថែម',
+    customizeCupSizesTitle: 'ទំហំកែវ',
+    customizeSugarLevelsTitle: 'កម្រិតស្ករ',
+    customizeToppingsTitle: 'គ្រឿងបន្ថែម',
+    customizeFreeLabel: 'រួមបញ្ចូល',
+    customizeCupSizeLabel: 'ទំហំកែវ',
+    customizeTabSizes: 'ទំហំកែវ',
+    customizeTabSugar: 'កម្រិតស្ករ',
+    customizeTabToppings: 'គ្រឿងបន្ថែម',
+    customizeShowOnHome: 'បង្ហាញលើទំព័រដើម',
+    customizeHideOnHome: 'លាក់ពីទំព័រដើម',
+    customizeHomeVisibilityTitle: 'ការបង្ហាញលើទំព័រដើម',
+    customizeHomeVisibilityDesc: 'បង្ហាញ ឬលាក់ផ្នែក "ទំហំ កម្រិតស្ករ និងគ្រឿងបន្ថែម" នៅខាងលើផ្នែកខាងក្រោម។',
+    customizeAddSize: 'បន្ថែមទំហំកែវ',
+    customizeEditSize: 'កែប្រែទំហំកែវ',
+    customizeSaveSize: 'រក្សាទុកទំហំកែវ',
+    customizeShortCode: 'អក្សរកាត់',
+    customizeNoSizes: 'មិនទាន់មានទំហំកែវនៅឡើយទេ។',
+    customizeAddSugar: 'បន្ថែមកម្រិតស្ករ',
+    customizeEditSugar: 'កែប្រែកម្រិតស្ករ',
+    customizeSaveSugar: 'រក្សាទុកកម្រិតស្ករ',
+    customizeLabelEn: 'ឈ្មោះ (EN)',
+    customizeLabelKh: 'ឈ្មោះ (KM)',
+    customizePercentage: 'ភាគរយ',
+    customizeNoSugar: 'មិនទាន់មានកម្រិតស្ករនៅឡើយទេ។',
+    customizeTablesMissing: 'តារាង cup_sizes / sugar_levels មិនទាន់ត្រូវបានបង្កើតនៅក្នុង Supabase ទេ។ កំពុងបង្ហាញជម្រើសលំនាំដើម រហូតដល់អ្នកដំណើរការស្គ្រីប SQL ពីផ្ទាំងមូលដ្ឋានទិន្នន័យ។',
 
     colCustomer: 'អតិថិជន',
     colOrderDetails: 'ព័ត៌មានកម្ម៉ង់',

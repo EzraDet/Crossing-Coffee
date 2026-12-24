@@ -30,12 +30,14 @@ import type {
   Banner,
   Category,
   ContactMessage,
+  CupSize,
   DashboardSummary,
   Order,
   OrderItem,
   OrderStatus,
   Product,
   SiteSettings,
+  SugarLevelOption,
 } from '../../types';
 import { api, setAdminToken } from '../../lib/api';
 import { supabase } from '../../lib/supabase';
@@ -52,13 +54,13 @@ import { LanguageSwitcher } from '../LanguageSwitcher';
 import { ProductImage } from '../ProductImage';
 import { ProductFormModal } from './ProductFormModal';
 import {
-  AddOnsView,
   BannersView,
   CategoriesView,
   MigrationView,
   OrdersView,
   SettingsView,
 } from './AdminViews';
+import { CustomizeManagerView } from './CustomizeManagerView';
 import { ReportsView } from './ReportsView';
 import { GetInTouchView } from './GetInTouchView';
 import { MessagesTab } from './MessagesTab';
@@ -119,6 +121,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [addOns, setAddOns] = useState<AddOn[]>([]);
+  const [cupSizes, setCupSizes] = useState<CupSize[]>([]);
+  const [sugarLevels, setSugarLevels] = useState<SugarLevelOption[]>([]);
+  const [customizeTablesMissing, setCustomizeTablesMissing] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
   const [settings, setSettings] = useState<SiteSettings | null>(null);
@@ -204,21 +209,36 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setLoading(true);
     setError(null);
     try {
-      const [dashRes, prodRes, catRes, addOnRes, ordRes, banRes, setRes, msgRes] =
-        await Promise.all([
-          api.getDashboard(),
-          api.getAdminProducts(),
-          api.getAdminCategories(),
-          api.getAdminAddOns(),
-          api.getAdminOrders(),
-          api.getAdminBanners(),
-          api.getAdminSettings(),
-          api.getContactMessages(),
-        ]);
+      const [
+        dashRes,
+        prodRes,
+        catRes,
+        addOnRes,
+        cupSizeRes,
+        sugarRes,
+        ordRes,
+        banRes,
+        setRes,
+        msgRes,
+      ] = await Promise.all([
+        api.getDashboard(),
+        api.getAdminProducts(),
+        api.getAdminCategories(),
+        api.getAdminAddOns(),
+        api.getAdminCupSizes(),
+        api.getAdminSugarLevels(),
+        api.getAdminOrders(),
+        api.getAdminBanners(),
+        api.getAdminSettings(),
+        api.getContactMessages(),
+      ]);
       setSummary(dashRes);
       setProducts(prodRes);
       setCategories(catRes);
       setAddOns(addOnRes);
+      setCupSizes(cupSizeRes.items);
+      setSugarLevels(sugarRes.items);
+      setCustomizeTablesMissing(cupSizeRes.tableMissing || sugarRes.tableMissing);
       setOrders(ordRes);
       ordRes.forEach((o) => seenOrderIdsRef.current.add(o.id));
       setBanners(banRes);
@@ -1104,26 +1124,76 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 />
               )}
 
-              {/* ADD-ONS TAB */}
+              {/* CUSTOMIZE & ADD-ONS TAB */}
               {activeTab === 'add-ons' && (
-                <AddOnsView
+                <CustomizeManagerView
+                  cupSizes={cupSizes}
+                  sugarLevels={sugarLevels}
                   addOns={addOns}
-                  onCreate={async (payload) => {
+                  tablesMissing={customizeTablesMissing}
+                  showSectionOnHome={settings?.show_customize_section !== false}
+                  onToggleShowSection={async (show) => {
+                    await api.updateAdminSettings({ show_customize_section: show });
+                    await loadAll();
+                    onDataMutated();
+                  }}
+                  onOpenMigration={() => selectTab('migration')}
+                  onCreateCupSize={async (payload) => {
+                    await api.createCupSize(payload);
+                    await loadAll();
+                    onDataMutated();
+                  }}
+                  onUpdateCupSize={async (id, payload) => {
+                    await api.updateCupSize(id, payload);
+                    await loadAll();
+                    onDataMutated();
+                  }}
+                  onToggleCupSizeActive={async (id, is_active) => {
+                    await api.toggleCupSizeActive(id, is_active);
+                    await loadAll();
+                    onDataMutated();
+                  }}
+                  onDeleteCupSize={async (id) => {
+                    await api.deleteCupSize(id);
+                    await loadAll();
+                    onDataMutated();
+                  }}
+                  onCreateSugarLevel={async (payload) => {
+                    await api.createSugarLevel(payload);
+                    await loadAll();
+                    onDataMutated();
+                  }}
+                  onUpdateSugarLevel={async (id, payload) => {
+                    await api.updateSugarLevel(id, payload);
+                    await loadAll();
+                    onDataMutated();
+                  }}
+                  onToggleSugarLevelActive={async (id, is_active) => {
+                    await api.toggleSugarLevelActive(id, is_active);
+                    await loadAll();
+                    onDataMutated();
+                  }}
+                  onDeleteSugarLevel={async (id) => {
+                    await api.deleteSugarLevel(id);
+                    await loadAll();
+                    onDataMutated();
+                  }}
+                  onCreateAddOn={async (payload) => {
                     await api.createAddOn(payload);
                     await loadAll();
                     onDataMutated();
                   }}
-                  onUpdate={async (id, payload) => {
+                  onUpdateAddOn={async (id, payload) => {
                     await api.updateAddOn(id, payload);
                     await loadAll();
                     onDataMutated();
                   }}
-                  onToggleActive={async (id, is_active) => {
+                  onToggleAddOnActive={async (id, is_active) => {
                     await api.toggleAddOnActive(id, is_active);
                     await loadAll();
                     onDataMutated();
                   }}
-                  onDelete={async (id) => {
+                  onDeleteAddOn={async (id) => {
                     await api.deleteAddOn(id);
                     await loadAll();
                     onDataMutated();

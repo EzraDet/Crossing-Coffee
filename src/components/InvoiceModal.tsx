@@ -455,6 +455,17 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                               {secondaryName}
                             </div>
                           )}
+                          {item.option_type === 'sugar_level' && item.selected_cup_size && (
+                            <div
+                              style={{
+                                fontSize: '7.8px',
+                                color: '#7D6E64',
+                                marginTop: '0.5mm',
+                              }}
+                            >
+                              {t.customizeCupSizeLabel}: {item.selected_cup_size}
+                            </div>
+                          )}
                           {item.option_type === 'sugar_level' && item.selected_sugar && (
                             <div
                               style={{

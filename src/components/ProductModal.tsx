@@ -3,9 +3,11 @@ import { CheckCircle2, Minus, Plus, Receipt, X } from 'lucide-react';
 import {
   SUGAR_LEVELS,
   type AddOn,
+  type CupSize,
   type Order,
   type Product,
   type SiteSettings,
+  type SugarLevelOption,
 } from '../types';
 import { api, safeExternalUrl } from '../lib/api';
 import { localizedName } from '../lib/translations';
@@ -16,6 +18,8 @@ import { InvoiceModal } from './InvoiceModal';
 interface ProductModalProps {
   product: Product | null;
   addOns: AddOn[];
+  cupSizes?: CupSize[];
+  sugarLevels?: SugarLevelOption[];
   settings: SiteSettings;
   onClose: () => void;
   onContactClick: () => void;
@@ -25,6 +29,8 @@ interface ProductModalProps {
 export const ProductModal: React.FC<ProductModalProps> = ({
   product,
   addOns,
+  cupSizes = [],
+  sugarLevels = [],
   settings,
   onClose,
   onContactClick,
@@ -32,6 +38,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 }) => {
   const { lang, t, isKhmer } = useLanguage();
   const [selectedSugar, setSelectedSugar] = useState<string>('50%');
+  const [selectedCupSizeId, setSelectedCupSizeId] = useState<string | null>(null);
   const [selectedAddOnIds, setSelectedAddOnIds] = useState<string[]>([]);
   const [note, setNote] = useState('');
   const [quantity, setQuantity] = useState(1);
@@ -46,9 +53,26 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
   const [showInvoice, setShowInvoice] = useState(false);
 
+  const activeCupSizes = cupSizes.filter((s) => s.is_active);
+  const activeSugarLevels: { id: string; percentage: string; label: string }[] =
+    sugarLevels.length > 0
+      ? sugarLevels
+          .filter((l) => l.is_active)
+          .map((l) => ({
+            id: l.id,
+            percentage: l.percentage,
+            label: lang === 'km' && l.label_kh ? l.label_kh : l.label_en,
+          }))
+      : SUGAR_LEVELS.map((pct) => ({ id: pct, percentage: pct, label: pct }));
+
   useEffect(() => {
     if (product) {
-      setSelectedSugar('50%');
+      const defaultSugar =
+        activeSugarLevels.find((l) => l.percentage === '50%')?.percentage ||
+        activeSugarLevels[0]?.percentage ||
+        '50%';
+      setSelectedSugar(defaultSugar);
+      setSelectedCupSizeId(activeCupSizes[0]?.id || null);
       setSelectedAddOnIds([]);
       setNote('');
       setQuantity(1);
@@ -60,6 +84,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setConfirmedOrder(null);
       setShowInvoice(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product]);
 
   useEffect(() => {
@@ -99,11 +124,18 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     product.options_type === 'add_ons'
       ? availableAddOns.filter((a) => selectedAddOnIds.includes(a.id))
       : [];
+  const selectedCupSize =
+    product.options_type === 'sugar_level'
+      ? activeCupSizes.find((s) => s.id === selectedCupSizeId) || null
+      : null;
+  const cupSizeExtra = selectedCupSize
+    ? Number(selectedCupSize.extra_price || 0)
+    : 0;
   const addOnsExtra = selectedAddOnItems.reduce(
     (sum, a) => sum + Number(a.extra_price || 0),
     0
   );
-  const unitPrice = baseUnitPrice + addOnsExtra;
+  const unitPrice = baseUnitPrice + cupSizeExtra + addOnsExtra;
   const totalPrice = unitPrice * quantity;
 
   const formatAddOnLabel = (addon: AddOn) => {
@@ -126,6 +158,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       `Qty: ${quantity} x $${unitPrice.toFixed(2)} = $${totalPrice.toFixed(2)}`,
     ];
     if (product.options_type === 'sugar_level') {
+      if (selectedCupSize) {
+        const sizeLabel = selectedCupSize.short_code
+          ? `${selectedCupSize.name_en} (${selectedCupSize.short_code})`
+          : selectedCupSize.name_en;
+        details.push(`Cup Size: ${sizeLabel}`);
+      }
       details.push(`Sugar Level: ${selectedSugar}`);
     } else if (selectedAddOnItems.length > 0) {
       details.push(`Add On: ${selectedAddOnItems.map(formatAddOnLabel).join(', ')}`);
@@ -173,6 +211,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         quantity,
         selected_sugar:
           product.options_type === 'sugar_level' ? selectedSugar : null,
+        selected_cup_size_id:
+          product.options_type === 'sugar_level' ? selectedCupSizeId : null,
+        selected_cup_size:
+          product.options_type === 'sugar_level' && selectedCupSize
+            ? selectedCupSize.short_code
+              ? `${selectedCupSize.name_en} (${selectedCupSize.short_code})`
+              : selectedCupSize.name_en
+            : null,
         selected_add_on_ids:
           product.options_type === 'add_ons'
             ? selectedAddOnItems.map((a) => a.id)
@@ -282,6 +328,15 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       {displayTitle} × {confirmedOrder.items[0]?.quantity}
                     </span>
                   </div>
+                  {product.options_type === 'sugar_level' && selectedCupSize && (
+                    <div className="flex justify-between">
+                      <span className="text-[#7D6E64]">{t.customizeCupSizeLabel}</span>
+                      <span className="font-medium font-khmer">
+                        {localizedName(selectedCupSize, lang)}
+                        {selectedCupSize.short_code ? ` (${selectedCupSize.short_code})` : ''}
+                      </span>
+                    </div>
+                  )}
                   {product.options_type === 'sugar_level' && (
                     <div className="flex justify-between">
                       <span className="text-[#7D6E64]">{t.sugarLabel}</span>
@@ -321,30 +376,73 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               </div>
             ) : (
               <>
-                {/* Sugar Level or Khmer Add-Ons */}
+                {/* Cup Sizes + Sugar Level or Khmer Add-Ons */}
                 {product.options_type === 'sugar_level' ? (
-                  <div className="mt-4">
-                    <p className="text-[11px] font-bold tracking-wider text-[#2C221E] uppercase mb-2">
-                      {t.sugarLevel}
-                    </p>
-                    <div className="grid grid-cols-4 gap-2">
-                      {SUGAR_LEVELS.map((level) => {
-                        const active = selectedSugar === level;
-                        return (
-                          <button
-                            key={level}
-                            type="button"
-                            onClick={() => setSelectedSugar(level)}
-                            className={`h-9 rounded-md border text-xs font-bold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A373] ${
-                              active
-                                ? 'bg-[#D4A373] border-[#D4A373] text-[#1E1815]'
-                                : 'bg-white border-[#E4D7C8] text-[#2C221E] hover:border-[#D4A373] hover:bg-[#FBF6F0]'
-                            }`}
-                          >
-                            {level}
-                          </button>
-                        );
-                      })}
+                  <div className="mt-4 space-y-4">
+                    {activeCupSizes.length > 0 && (
+                      <div>
+                        <p className="text-[11px] font-bold tracking-wider text-[#2C221E] uppercase mb-2">
+                          {t.customizeCupSizeLabel}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {activeCupSizes.map((size) => {
+                            const active = selectedCupSizeId === size.id;
+                            const extra = Number(size.extra_price || 0);
+                            return (
+                              <button
+                                key={size.id}
+                                type="button"
+                                onClick={() => setSelectedCupSizeId(size.id)}
+                                className={`h-9 px-3 rounded-md border text-xs font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A373] ${
+                                  active
+                                    ? 'bg-[#D4A373] border-[#D4A373] text-[#1E1815]'
+                                    : 'bg-white border-[#E4D7C8] text-[#2C221E] hover:border-[#D4A373] hover:bg-[#FBF6F0]'
+                                }`}
+                              >
+                                <span className="font-khmer">
+                                  {localizedName(size, lang)}
+                                  {size.short_code ? ` (${size.short_code})` : ''}
+                                </span>
+                                {extra > 0 && (
+                                  <span
+                                    className={`text-[11px] tabular-nums ${
+                                      active ? 'text-[#1E1815]/80' : 'text-[#D4A373]'
+                                    }`}
+                                  >
+                                    +${extra.toFixed(2)}
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    <div>
+                      <p className="text-[11px] font-bold tracking-wider text-[#2C221E] uppercase mb-2">
+                        {t.sugarLevel}
+                      </p>
+                      <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
+                        {activeSugarLevels.map((lvl) => {
+                          const active = selectedSugar === lvl.percentage;
+                          return (
+                            <button
+                              key={lvl.id}
+                              type="button"
+                              title={lvl.label}
+                              onClick={() => setSelectedSugar(lvl.percentage)}
+                              className={`h-9 rounded-md border text-xs font-bold tabular-nums transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A373] ${
+                                active
+                                  ? 'bg-[#D4A373] border-[#D4A373] text-[#1E1815]'
+                                  : 'bg-white border-[#E4D7C8] text-[#2C221E] hover:border-[#D4A373] hover:bg-[#FBF6F0]'
+                              }`}
+                            >
+                              {lvl.percentage}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 ) : (

@@ -10,6 +10,7 @@ import {
 import type { SiteSettings } from '../types';
 import { api, safeEmbedMapUrl, safeExternalUrl } from '../lib/api';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useParallax, useScrollReveal } from '../hooks/useParallax';
 import { StoreFooter, StoreHeader } from './StoreChrome';
 
 interface ContactPageProps {
@@ -26,6 +27,10 @@ export const ContactPage: React.FC<ContactPageProps> = ({
   onNavigateAdmin,
 }) => {
   const { t, isKhmer } = useLanguage();
+  const heroParallax = useParallax(0.28, 64);
+  const infoReveal = useScrollReveal<HTMLElement>(0.1);
+  const mapReveal = useScrollReveal<HTMLElement>(0.1);
+  const formReveal = useScrollReveal<HTMLElement>(0.1);
 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -112,23 +117,38 @@ export const ContactPage: React.FC<ContactPageProps> = ({
         onNavigateContact={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
       />
 
-      {/* Top Dark Espresso Hero Header */}
-      <section className="relative h-[220px] sm:h-[260px] md:h-[280px] w-full overflow-hidden hero-espresso-gradient flex flex-col items-center justify-center text-center px-4">
-        <p className="font-editorial italic text-xl sm:text-2xl text-[#E8DFD5]/90 tracking-wide">
-          {t.contactHeroScript}
-        </p>
-        <h1
-          className={`mt-1 text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-wide text-white ${
-            isKhmer ? 'font-khmer' : 'uppercase'
-          }`}
-        >
-          {t.contactHeroTitle}
-        </h1>
+      {/* Top Dark Espresso Hero Header with Parallax Background */}
+      <section
+        ref={heroParallax.ref}
+        className="relative h-[220px] sm:h-[260px] md:h-[280px] w-full overflow-hidden flex flex-col items-center justify-center text-center px-4"
+      >
+        <div
+          aria-hidden="true"
+          style={heroParallax.style}
+          className="parallax-layer absolute -inset-y-12 inset-x-0 hero-espresso-gradient"
+        />
+        <div className="relative z-10 flex flex-col items-center justify-center">
+          <p className="font-editorial italic text-xl sm:text-2xl text-[#E8DFD5]/90 tracking-wide">
+            {t.contactHeroScript}
+          </p>
+          <h1
+            className={`mt-1 text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-wide text-white ${
+              isKhmer ? 'font-khmer' : 'uppercase'
+            }`}
+          >
+            {t.contactHeroTitle}
+          </h1>
+        </div>
       </section>
 
       <main className="flex-1 max-w-[1120px] w-full mx-auto px-5 md:px-8 py-12 md:py-16 space-y-16">
         {/* Section A: Two-Column Contact Info & Open Hours */}
-        <section className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-start">
+        <section
+          ref={infoReveal.ref}
+          className={`grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-start reveal-section ${
+            infoReveal.isVisible ? 'is-visible' : ''
+          }`}
+        >
           {/* Left Column: CONTACT */}
           <div className="space-y-6">
             <div>
@@ -222,7 +242,12 @@ export const ContactPage: React.FC<ContactPageProps> = ({
         </section>
 
         {/* Section B: Google Maps Location */}
-        <section className="space-y-5">
+        <section
+          ref={mapReveal.ref}
+          className={`space-y-5 reveal-section ${
+            mapReveal.isVisible ? 'is-visible' : ''
+          }`}
+        >
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1E1815] tracking-tight">
@@ -263,7 +288,12 @@ export const ContactPage: React.FC<ContactPageProps> = ({
         </section>
 
         {/* Section C: Get IN TOUCH Inquiry Form */}
-        <section className="pt-4 pb-6">
+        <section
+          ref={formReveal.ref}
+          className={`pt-4 pb-6 reveal-section ${
+            formReveal.isVisible ? 'is-visible' : ''
+          }`}
+        >
           <div className="text-center max-w-xl mx-auto">
             <p className="font-editorial italic text-xl sm:text-2xl text-[#6B5D53]">
               {t.getInTouchScript}

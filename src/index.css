@@ -48,9 +48,138 @@
     linear-gradient(180deg, #1E1815 0%, #2C221E 100%);
 }
 
+.parallax-layer {
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+.reveal-section {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition: opacity 650ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-section.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Pure-CSS Looping Coffee Steam / Aroma Effect */
+@keyframes coffee-steam {
+  0% {
+    opacity: 0;
+    transform: translate3d(-14px, 16%, 0) scale(0.88);
+  }
+  20% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.72;
+    transform: translate3d(24px, -28%, 0) scale(1.1);
+  }
+  78% {
+    opacity: 0.35;
+    transform: translate3d(-18px, -58%, 0) scale(1.24);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(12px, -84%, 0) scale(1.36);
+  }
+}
+
+.steam-wisp {
+  position: absolute;
+  bottom: -24%;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 244, 224, 0.22) 0%,
+    rgba(212, 163, 115, 0.12) 45%,
+    rgba(212, 163, 115, 0) 76%
+  );
+  filter: blur(32px);
+  will-change: transform, opacity;
+  opacity: 0;
+  animation-name: coffee-steam;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.steam-wisp-1 {
+  left: 14%;
+  width: 240px;
+  height: 420px;
+  animation-duration: 8.5s;
+  animation-delay: -1s;
+}
+
+.steam-wisp-2 {
+  left: 36%;
+  width: 280px;
+  height: 460px;
+  animation-duration: 10.5s;
+  animation-delay: -2s;
+}
+
+.steam-wisp-3 {
+  left: 56%;
+  width: 260px;
+  height: 440px;
+  animation-duration: 9.5s;
+  animation-delay: -4s;
+}
+
+.steam-wisp-4 {
+  right: 12%;
+  width: 300px;
+  height: 480px;
+  animation-duration: 11s;
+  animation-delay: -6s;
+}
+
+@media (max-width: 640px) {
+  .steam-wisp-1 {
+    left: -8%;
+    width: 170px;
+    height: 310px;
+  }
+  .steam-wisp-2 {
+    left: 20%;
+    width: 200px;
+    height: 340px;
+  }
+  .steam-wisp-3 {
+    left: 46%;
+    width: 190px;
+    height: 320px;
+  }
+  .steam-wisp-4 {
+    right: -10%;
+    width: 210px;
+    height: 350px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .steam-wisp {
+    display: none !important;
+    animation: none !important;
+    will-change: auto;
+  }
+  .parallax-layer {
+    transform: none !important;
+    will-change: auto;
+  }
+  .reveal-section {
+    opacity: 1 !important;
+    transform: none !important;
+    will-change: auto;
   }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

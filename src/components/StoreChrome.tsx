@@ -4,6 +4,7 @@ import type { SiteSettings } from '../types';
 import { safeExternalUrl } from '../lib/api';
 import { translateNavLabel } from '../lib/translations';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useScrollReveal } from '../hooks/useParallax';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
 interface StoreHeaderProps {
@@ -188,10 +189,16 @@ export const StoreFooter: React.FC<StoreFooterProps> = ({
   onNavigateAdmin,
 }) => {
   const { t, isKhmer } = useLanguage();
+  const footerReveal = useScrollReveal<HTMLDivElement>(0.08);
 
   return (
-    <footer id="contact" className="bg-[#382D26] text-[#F2EAE2] mt-12">
-      <div className="max-w-[1200px] mx-auto px-5 md:px-8 py-12 grid grid-cols-1 md:grid-cols-3 gap-8">
+    <footer id="contact" className="bg-[#382D26] text-[#F2EAE2] mt-12 overflow-hidden">
+      <div
+        ref={footerReveal.ref}
+        className={`max-w-[1200px] mx-auto px-5 md:px-8 py-12 grid grid-cols-1 md:grid-cols-3 gap-8 reveal-section ${
+          footerReveal.isVisible ? 'is-visible' : ''
+        }`}
+      >
         <div>
           <h4 className="text-xs font-bold tracking-wider uppercase text-white mb-3">
             {t.footerOverview}

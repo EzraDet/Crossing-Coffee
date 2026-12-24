@@ -22,6 +22,25 @@ export interface AddOn {
   sort_order: number;
 }
 
+export interface CupSize {
+  id: string;
+  name_en: string;
+  name_kh: string;
+  short_code: string;
+  extra_price: number;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface SugarLevelOption {
+  id: string;
+  label_en: string;
+  label_kh: string;
+  percentage: string;
+  is_active: boolean;
+  sort_order: number;
+}
+
 export interface Product {
   id: string;
   name_en: string;
@@ -44,6 +63,9 @@ export interface OrderItem {
   product_name_kh?: string;
   option_type: OptionsType;
   selected_sugar?: string | null;
+  selected_cup_size?: string | null;
+  selected_cup_size_id?: string | null;
+  cup_size_extra?: number;
   selected_add_ons?: string[];
   selected_add_on_ids?: string[];
   add_ons_total?: number;
@@ -117,6 +139,7 @@ export interface SiteSettings {
   google_maps_embed_url?: string;
   contact_form_subtitle?: string;
   contact_form_subtitle_kh?: string;
+  show_customize_section?: boolean;
 }
 
 export interface ContactMessage {
@@ -132,6 +155,8 @@ export interface StorefrontData {
   categories: Category[];
   products: Product[];
   addOns: AddOn[];
+  cupSizes: CupSize[];
+  sugarLevels: SugarLevelOption[];
   banner: Banner | null;
   settings: SiteSettings;
 }

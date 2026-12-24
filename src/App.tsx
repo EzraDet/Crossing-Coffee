@@ -1,5 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import type { AddOn, Banner, Category, Product, SiteSettings } from './types';
+import type {
+  AddOn,
+  Banner,
+  Category,
+  CupSize,
+  Product,
+  SiteSettings,
+  SugarLevelOption,
+} from './types';
 import { api, DEFAULT_SETTINGS, setAdminToken } from './lib/api';
 import { supabase } from './lib/supabase';
 import { useLanguage } from './contexts/LanguageContext';
@@ -53,6 +61,8 @@ export default function App() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [addOns, setAddOns] = useState<AddOn[]>([]);
+  const [cupSizes, setCupSizes] = useState<CupSize[]>([]);
+  const [sugarLevels, setSugarLevels] = useState<SugarLevelOption[]>([]);
   const [banner, setBanner] = useState<Banner | null>(null);
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
   const [loadingStore, setLoadingStore] = useState(true);
@@ -91,6 +101,8 @@ export default function App() {
       setCategories(data.categories);
       setProducts(data.products);
       setAddOns(Array.isArray(data.addOns) ? data.addOns : []);
+      setCupSizes(Array.isArray(data.cupSizes) ? data.cupSizes : []);
+      setSugarLevels(Array.isArray(data.sugarLevels) ? data.sugarLevels : []);
       setBanner(data.banner);
       setSettings(data.settings);
     } catch (err) {
@@ -203,6 +215,8 @@ export default function App() {
       categories={categories}
       products={products}
       addOns={addOns}
+      cupSizes={cupSizes}
+      sugarLevels={sugarLevels}
       banner={banner}
       settings={settings}
       loading={loadingStore}
