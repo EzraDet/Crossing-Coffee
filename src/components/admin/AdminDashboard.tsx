@@ -1224,6 +1224,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               {activeTab === 'banners' && (
                 <BannersView
                   banners={banners}
+                  settings={settings}
+                  onSaveEffects={async (payload) => {
+                    await api.updateAdminSettings(payload);
+                    await loadAll();
+                    onDataMutated();
+                  }}
                   onCreate={async (payload) => {
                     await api.createBanner(payload);
                     await loadAll();

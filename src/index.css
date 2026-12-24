@@ -163,11 +163,444 @@
   }
 }
 
+/* Pure-CSS Falling Snow & Particle Loop Effect */
+@keyframes snowfall-drift {
+  0% {
+    transform: translate3d(0, -20px, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate3d(16px, 140px, 0) rotate(45deg);
+  }
+  50% {
+    transform: translate3d(-14px, 300px, 0) rotate(95deg);
+  }
+  75% {
+    transform: translate3d(18px, 460px, 0) rotate(145deg);
+  }
+  100% {
+    transform: translate3d(-10px, 620px, 0) rotate(195deg);
+  }
+}
+
+.snowfall-particle {
+  position: absolute;
+  top: 0;
+  pointer-events: none;
+  user-select: none;
+  color: rgba(255, 250, 244, 0.95);
+  will-change: transform;
+  animation-name: snowfall-drift;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.snow-dot {
+  border-radius: 9999px;
+  background-color: rgba(255, 252, 247, 0.92);
+  box-shadow: 0 0 6px rgba(255, 248, 235, 0.45);
+}
+
+.snow-glyph {
+  line-height: 1;
+  text-shadow: 0 0 8px rgba(255, 248, 235, 0.35);
+}
+
+.snow-p-1  { left:  2%; width: 3px; height: 3px; opacity: 0.42; animation-duration: 11.4s; animation-delay: -2.1s; }
+.snow-p-2  { left:  5%; font-size: 11px; opacity: 0.55; animation-duration: 15.2s; animation-delay: -9.4s; }
+.snow-p-3  { left:  8%; width: 2px; height: 2px; opacity: 0.28; animation-duration:  9.8s; animation-delay: -4.6s; }
+.snow-p-4  { left: 11%; width: 4px; height: 4px; opacity: 0.62; animation-duration: 13.6s; animation-delay: -11.2s; }
+.snow-p-5  { left: 14%; font-size:  9px; opacity: 0.34; animation-duration: 17.1s; animation-delay: -1.8s; }
+.snow-p-6  { left: 17%; width: 3px; height: 3px; opacity: 0.50; animation-duration: 10.5s; animation-delay: -7.3s; }
+.snow-p-7  { left: 20%; width: 2px; height: 2px; opacity: 0.26; animation-duration: 12.9s; animation-delay: -3.5s; }
+.snow-p-8  { left: 23%; font-size: 13px; opacity: 0.66; animation-duration: 16.4s; animation-delay: -12.7s; }
+.snow-p-9  { left: 26%; width: 4px; height: 4px; opacity: 0.48; animation-duration:  8.9s; animation-delay: -5.1s; }
+.snow-p-10 { left: 29%; width: 3px; height: 3px; opacity: 0.38; animation-duration: 14.3s; animation-delay: -10.8s; }
+.snow-p-11 { left: 32%; font-size: 10px; opacity: 0.46; animation-duration: 15.9s; animation-delay: -6.2s; }
+.snow-p-12 { left: 35%; width: 2px; height: 2px; opacity: 0.24; animation-duration: 11.7s; animation-delay: -0.9s; }
+.snow-p-13 { left: 38%; width: 4px; height: 4px; opacity: 0.72; animation-duration: 10.2s; animation-delay: -8.6s; }
+.snow-p-14 { left: 41%; font-size: 14px; opacity: 0.58; animation-duration: 17.8s; animation-delay: -14.1s; }
+.snow-p-15 { left: 44%; width: 3px; height: 3px; opacity: 0.36; animation-duration:  9.3s; animation-delay: -3.9s; }
+.snow-p-16 { left: 47%; width: 2px; height: 2px; opacity: 0.30; animation-duration: 13.1s; animation-delay: -11.5s; }
+.snow-p-17 { left: 50%; font-size:  8px; opacity: 0.44; animation-duration: 14.8s; animation-delay: -5.7s; }
+.snow-p-18 { left: 53%; width: 4px; height: 4px; opacity: 0.60; animation-duration:  8.4s; animation-delay: -2.4s; }
+.snow-p-19 { left: 56%; width: 3px; height: 3px; opacity: 0.40; animation-duration: 12.6s; animation-delay: -9.9s; }
+.snow-p-20 { left: 59%; font-size: 12px; opacity: 0.68; animation-duration: 16.9s; animation-delay: -13.3s; }
+.snow-p-21 { left: 62%; width: 2px; height: 2px; opacity: 0.22; animation-duration: 11.1s; animation-delay: -4.2s; }
+.snow-p-22 { left: 65%; width: 4px; height: 4px; opacity: 0.54; animation-duration:  9.5s; animation-delay: -7.8s; }
+.snow-p-23 { left: 68%; font-size: 10px; opacity: 0.48; animation-duration: 15.5s; animation-delay: -1.3s; }
+.snow-p-24 { left: 71%; width: 3px; height: 3px; opacity: 0.35; animation-duration: 13.8s; animation-delay: -10.2s; }
+.snow-p-25 { left: 74%; width: 2px; height: 2px; opacity: 0.27; animation-duration: 10.8s; animation-delay: -6.5s; }
+.snow-p-26 { left: 77%; font-size: 13px; opacity: 0.74; animation-duration: 17.4s; animation-delay: -15.6s; }
+.snow-p-27 { left: 80%; width: 4px; height: 4px; opacity: 0.52; animation-duration:  8.7s; animation-delay: -3.1s; }
+.snow-p-28 { left: 83%; width: 3px; height: 3px; opacity: 0.33; animation-duration: 12.2s; animation-delay: -8.9s; }
+.snow-p-29 { left: 86%; font-size:  9px; opacity: 0.41; animation-duration: 16.1s; animation-delay: -12.0s; }
+.snow-p-30 { left: 89%; width: 2px; height: 2px; opacity: 0.25; animation-duration: 11.9s; animation-delay: -4.9s; }
+.snow-p-31 { left: 92%; width: 4px; height: 4px; opacity: 0.64; animation-duration: 14.5s; animation-delay: -9.2s; }
+.snow-p-32 { left: 95%; font-size: 11px; opacity: 0.50; animation-duration: 18.0s; animation-delay: -16.4s; }
+.snow-p-33 { left: 98%; width: 3px; height: 3px; opacity: 0.39; animation-duration:  9.1s; animation-delay: -2.8s; }
+.snow-p-34 { left:  9%; width: 3px; height: 3px; opacity: 0.46; animation-duration: 13.4s; animation-delay: -6.8s; }
+.snow-p-35 { left: 28%; font-size: 12px; opacity: 0.37; animation-duration: 16.7s; animation-delay: -14.8s; }
+.snow-p-36 { left: 48%; width: 2px; height: 2px; opacity: 0.31; animation-duration: 10.0s; animation-delay: -5.4s; }
+.snow-p-37 { left: 72%; width: 4px; height: 4px; opacity: 0.57; animation-duration: 12.8s; animation-delay: -7.1s; }
+.snow-p-38 { left: 91%; font-size:  9px; opacity: 0.43; animation-duration: 15.0s; animation-delay: -11.9s; }
+
+/* 1. GOLD SPARKLES — drifting glowing #D4A373 gold dust specks */
+@keyframes gold-sparkle-twinkle {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.5);
+  }
+  25% {
+    opacity: 0.9;
+    transform: translate3d(8px, -24px, 0) scale(1.1);
+  }
+  50% {
+    opacity: 0.25;
+    transform: translate3d(-6px, -62px, 0) scale(0.75);
+  }
+  75% {
+    opacity: 0.95;
+    transform: translate3d(10px, -104px, 0) scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-4px, -150px, 0) scale(0.45);
+  }
+}
+
+.gold-sparkle {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #FFF3D8 0%, #D4A373 55%, rgba(212, 163, 115, 0) 100%);
+  box-shadow: 0 0 10px rgba(212, 163, 115, 0.72), 0 0 4px rgba(255, 243, 216, 0.8);
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation-name: gold-sparkle-twinkle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.sparkle-p-1  { left:  4%; top: 72%; width: 4px; height: 4px; animation-duration: 6.4s; animation-delay: -1.1s; }
+.sparkle-p-2  { left:  9%; top: 44%; width: 3px; height: 3px; animation-duration: 8.2s; animation-delay: -4.2s; }
+.sparkle-p-3  { left: 13%; top: 84%; width: 5px; height: 5px; animation-duration: 7.5s; animation-delay: -2.6s; }
+.sparkle-p-4  { left: 17%; top: 30%; width: 3px; height: 3px; animation-duration: 9.1s; animation-delay: -6.1s; }
+.sparkle-p-5  { left: 21%; top: 62%; width: 4px; height: 4px; animation-duration: 6.8s; animation-delay: -0.8s; }
+.sparkle-p-6  { left: 25%; top: 90%; width: 5px; height: 5px; animation-duration: 8.7s; animation-delay: -5.3s; }
+.sparkle-p-7  { left: 29%; top: 52%; width: 3px; height: 3px; animation-duration: 7.1s; animation-delay: -3.4s; }
+.sparkle-p-8  { left: 33%; top: 26%; width: 4px; height: 4px; animation-duration: 9.4s; animation-delay: -7.0s; }
+.sparkle-p-9  { left: 37%; top: 76%; width: 3px; height: 3px; animation-duration: 6.2s; animation-delay: -1.9s; }
+.sparkle-p-10 { left: 41%; top: 40%; width: 5px; height: 5px; animation-duration: 8.0s; animation-delay: -4.7s; }
+.sparkle-p-11 { left: 45%; top: 86%; width: 4px; height: 4px; animation-duration: 7.8s; animation-delay: -2.2s; }
+.sparkle-p-12 { left: 49%; top: 58%; width: 3px; height: 3px; animation-duration: 6.6s; animation-delay: -5.9s; }
+.sparkle-p-13 { left: 53%; top: 34%; width: 4px; height: 4px; animation-duration: 9.0s; animation-delay: -3.1s; }
+.sparkle-p-14 { left: 57%; top: 80%; width: 5px; height: 5px; animation-duration: 7.4s; animation-delay: -6.5s; }
+.sparkle-p-15 { left: 61%; top: 48%; width: 3px; height: 3px; animation-duration: 8.5s; animation-delay: -1.5s; }
+.sparkle-p-16 { left: 65%; top: 92%; width: 4px; height: 4px; animation-duration: 6.9s; animation-delay: -4.0s; }
+.sparkle-p-17 { left: 69%; top: 28%; width: 3px; height: 3px; animation-duration: 9.6s; animation-delay: -7.4s; }
+.sparkle-p-18 { left: 73%; top: 68%; width: 5px; height: 5px; animation-duration: 7.2s; animation-delay: -2.9s; }
+.sparkle-p-19 { left: 77%; top: 54%; width: 4px; height: 4px; animation-duration: 8.3s; animation-delay: -5.1s; }
+.sparkle-p-20 { left: 81%; top: 82%; width: 3px; height: 3px; animation-duration: 6.5s; animation-delay: -0.6s; }
+.sparkle-p-21 { left: 85%; top: 38%; width: 5px; height: 5px; animation-duration: 8.9s; animation-delay: -6.3s; }
+.sparkle-p-22 { left: 89%; top: 74%; width: 3px; height: 3px; animation-duration: 7.6s; animation-delay: -3.8s; }
+.sparkle-p-23 { left: 93%; top: 50%; width: 4px; height: 4px; animation-duration: 9.2s; animation-delay: -1.7s; }
+.sparkle-p-24 { left: 96%; top: 88%; width: 3px; height: 3px; animation-duration: 6.7s; animation-delay: -4.5s; }
+.sparkle-p-25 { left:  7%; top: 64%; width: 4px; height: 4px; animation-duration: 8.1s; animation-delay: -5.7s; }
+.sparkle-p-26 { left: 19%; top: 78%; width: 3px; height: 3px; animation-duration: 7.3s; animation-delay: -2.0s; }
+.sparkle-p-27 { left: 31%; top: 36%; width: 5px; height: 5px; animation-duration: 9.3s; animation-delay: -6.8s; }
+.sparkle-p-28 { left: 47%; top: 66%; width: 3px; height: 3px; animation-duration: 6.3s; animation-delay: -3.3s; }
+.sparkle-p-29 { left: 59%; top: 32%; width: 4px; height: 4px; animation-duration: 8.6s; animation-delay: -1.2s; }
+.sparkle-p-30 { left: 71%; top: 85%; width: 3px; height: 3px; animation-duration: 7.9s; animation-delay: -4.9s; }
+.sparkle-p-31 { left: 83%; top: 46%; width: 4px; height: 4px; animation-duration: 6.1s; animation-delay: -2.5s; }
+.sparkle-p-32 { left: 95%; top: 60%; width: 5px; height: 5px; animation-duration: 9.5s; animation-delay: -7.2s; }
+
+/* 2. RAIN — subtle translucent diagonal raindrops */
+@keyframes rain-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -60px, 0) rotate(14deg);
+  }
+  12% {
+    opacity: 0.7;
+  }
+  88% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-150px, 640px, 0) rotate(14deg);
+  }
+}
+
+.rain-drop {
+  position: absolute;
+  top: 0;
+  width: 1.5px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 248, 238, 0) 0%,
+    rgba(232, 223, 213, 0.34) 65%,
+    rgba(255, 250, 244, 0.58) 100%
+  );
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation-name: rain-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.rain-p-1  { left:  4%; height: 38px; animation-duration: 1.25s; animation-delay: -0.2s; }
+.rain-p-2  { left:  7%; height: 52px; animation-duration: 1.45s; animation-delay: -0.9s; }
+.rain-p-3  { left: 10%; height: 42px; animation-duration: 1.15s; animation-delay: -0.5s; }
+.rain-p-4  { left: 13%; height: 60px; animation-duration: 1.55s; animation-delay: -1.1s; }
+.rain-p-5  { left: 16%; height: 34px; animation-duration: 1.30s; animation-delay: -0.3s; }
+.rain-p-6  { left: 19%; height: 48px; animation-duration: 1.20s; animation-delay: -0.8s; }
+.rain-p-7  { left: 22%; height: 56px; animation-duration: 1.60s; animation-delay: -1.3s; }
+.rain-p-8  { left: 25%; height: 40px; animation-duration: 1.35s; animation-delay: -0.1s; }
+.rain-p-9  { left: 28%; height: 46px; animation-duration: 1.18s; animation-delay: -0.6s; }
+.rain-p-10 { left: 31%; height: 62px; animation-duration: 1.50s; animation-delay: -1.0s; }
+.rain-p-11 { left: 34%; height: 36px; animation-duration: 1.28s; animation-delay: -0.4s; }
+.rain-p-12 { left: 37%; height: 50px; animation-duration: 1.42s; animation-delay: -0.7s; }
+.rain-p-13 { left: 40%; height: 44px; animation-duration: 1.22s; animation-delay: -1.2s; }
+.rain-p-14 { left: 43%; height: 58px; animation-duration: 1.58s; animation-delay: -0.3s; }
+.rain-p-15 { left: 46%; height: 38px; animation-duration: 1.32s; animation-delay: -0.9s; }
+.rain-p-16 { left: 49%; height: 54px; animation-duration: 1.16s; animation-delay: -0.5s; }
+.rain-p-17 { left: 52%; height: 42px; animation-duration: 1.48s; animation-delay: -1.1s; }
+.rain-p-18 { left: 55%; height: 60px; animation-duration: 1.26s; animation-delay: -0.2s; }
+.rain-p-19 { left: 58%; height: 36px; animation-duration: 1.52s; animation-delay: -0.8s; }
+.rain-p-20 { left: 61%; height: 48px; animation-duration: 1.34s; animation-delay: -1.3s; }
+.rain-p-21 { left: 64%; height: 56px; animation-duration: 1.19s; animation-delay: -0.4s; }
+.rain-p-22 { left: 67%; height: 40px; animation-duration: 1.44s; animation-delay: -0.7s; }
+.rain-p-23 { left: 70%; height: 52px; animation-duration: 1.24s; animation-delay: -1.0s; }
+.rain-p-24 { left: 73%; height: 44px; animation-duration: 1.56s; animation-delay: -0.1s; }
+.rain-p-25 { left: 76%; height: 58px; animation-duration: 1.30s; animation-delay: -0.6s; }
+.rain-p-26 { left: 79%; height: 38px; animation-duration: 1.21s; animation-delay: -1.2s; }
+.rain-p-27 { left: 82%; height: 50px; animation-duration: 1.46s; animation-delay: -0.3s; }
+.rain-p-28 { left: 85%; height: 42px; animation-duration: 1.36s; animation-delay: -0.9s; }
+.rain-p-29 { left: 88%; height: 62px; animation-duration: 1.17s; animation-delay: -0.5s; }
+.rain-p-30 { left: 91%; height: 36px; animation-duration: 1.50s; animation-delay: -1.1s; }
+.rain-p-31 { left: 94%; height: 48px; animation-duration: 1.27s; animation-delay: -0.2s; }
+.rain-p-32 { left: 97%; height: 56px; animation-duration: 1.40s; animation-delay: -0.8s; }
+.rain-p-33 { left: 102%; height: 44px; animation-duration: 1.33s; animation-delay: -0.4s; }
+.rain-p-34 { left: 106%; height: 54px; animation-duration: 1.23s; animation-delay: -1.0s; }
+.rain-p-35 { left: 110%; height: 40px; animation-duration: 1.54s; animation-delay: -0.6s; }
+.rain-p-36 { left: 114%; height: 58px; animation-duration: 1.29s; animation-delay: -1.2s; }
+.rain-p-37 { left: 118%; height: 42px; animation-duration: 1.43s; animation-delay: -0.3s; }
+.rain-p-38 { left: 122%; height: 50px; animation-duration: 1.18s; animation-delay: -0.7s; }
+
+/* 3. PETALS — soft warm-cream / pinkish petals fluttering downward */
+@keyframes petal-flutter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -24px, 0) rotate(0deg) rotateY(0deg);
+  }
+  12% {
+    opacity: 0.78;
+  }
+  35% {
+    transform: translate3d(34px, 180px, 0) rotate(120deg) rotateY(180deg);
+  }
+  68% {
+    opacity: 0.65;
+    transform: translate3d(-28px, 410px, 0) rotate(240deg) rotateY(320deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(22px, 630px, 0) rotate(360deg) rotateY(480deg);
+  }
+}
+
+.falling-petal {
+  position: absolute;
+  top: 0;
+  border-radius: 75% 0 75% 0;
+  background: linear-gradient(135deg, rgba(255, 240, 234, 0.85) 0%, rgba(242, 198, 200, 0.72) 100%);
+  box-shadow: 0 0 6px rgba(255, 224, 220, 0.3);
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation-name: petal-flutter;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.petal-p-1  { left:  4%; width: 10px; height: 14px; animation-duration: 11.2s; animation-delay: -1.4s; }
+.petal-p-2  { left:  9%; width:  8px; height: 12px; animation-duration: 13.8s; animation-delay: -6.1s; }
+.petal-p-3  { left: 14%; width: 12px; height: 16px; animation-duration: 10.5s; animation-delay: -3.7s; }
+.petal-p-4  { left: 19%; width:  9px; height: 13px; animation-duration: 14.4s; animation-delay: -9.2s; }
+.petal-p-5  { left: 24%; width: 11px; height: 15px; animation-duration: 12.1s; animation-delay: -2.3s; }
+.petal-p-6  { left: 29%; width:  8px; height: 11px; animation-duration: 15.0s; animation-delay: -11.5s; }
+.petal-p-7  { left: 34%; width: 12px; height: 16px; animation-duration:  9.9s; animation-delay: -4.8s; }
+.petal-p-8  { left: 39%; width: 10px; height: 13px; animation-duration: 13.2s; animation-delay: -7.6s; }
+.petal-p-9  { left: 44%; width:  9px; height: 12px; animation-duration: 11.8s; animation-delay: -1.9s; }
+.petal-p-10 { left: 49%; width: 12px; height: 16px; animation-duration: 14.9s; animation-delay: -10.3s; }
+.petal-p-11 { left: 54%; width:  8px; height: 12px; animation-duration: 10.7s; animation-delay: -5.2s; }
+.petal-p-12 { left: 59%; width: 11px; height: 15px; animation-duration: 12.9s; animation-delay: -8.1s; }
+.petal-p-13 { left: 64%; width: 10px; height: 14px; animation-duration: 11.4s; animation-delay: -3.1s; }
+.petal-p-14 { left: 69%; width: 12px; height: 15px; animation-duration: 14.1s; animation-delay: -12.0s; }
+.petal-p-15 { left: 74%; width:  8px; height: 11px; animation-duration: 10.2s; animation-delay: -4.4s; }
+.petal-p-16 { left: 79%; width: 11px; height: 15px; animation-duration: 13.6s; animation-delay: -6.9s; }
+.petal-p-17 { left: 84%; width:  9px; height: 13px; animation-duration: 12.4s; animation-delay: -2.7s; }
+.petal-p-18 { left: 89%; width: 12px; height: 16px; animation-duration: 15.2s; animation-delay: -11.1s; }
+.petal-p-19 { left: 94%; width:  8px; height: 12px; animation-duration: 10.9s; animation-delay: -5.6s; }
+.petal-p-20 { left: 16%; width: 10px; height: 14px; animation-duration: 13.0s; animation-delay: -7.2s; }
+.petal-p-21 { left: 37%; width:  9px; height: 12px; animation-duration: 11.6s; animation-delay: -0.9s; }
+.petal-p-22 { left: 56%; width: 11px; height: 14px; animation-duration: 14.6s; animation-delay: -9.8s; }
+.petal-p-23 { left: 72%; width: 10px; height: 13px; animation-duration: 12.0s; animation-delay: -3.9s; }
+.petal-p-24 { left: 87%; width: 12px; height: 15px; animation-duration: 13.9s; animation-delay: -8.5s; }
+
+/* 4. HEARTS — subtle soft heart particles floating upward */
+@keyframes heart-float-up {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.72);
+  }
+  18% {
+    opacity: 0.62;
+  }
+  52% {
+    opacity: 0.48;
+    transform: translate3d(18px, -280px, 0) scale(1);
+  }
+  82% {
+    opacity: 0.28;
+    transform: translate3d(-14px, -490px, 0) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(8px, -630px, 0) scale(1.18);
+  }
+}
+
+.floating-heart {
+  position: absolute;
+  bottom: 0;
+  line-height: 1;
+  color: rgba(244, 182, 182, 0.72);
+  text-shadow: 0 0 8px rgba(212, 163, 115, 0.35);
+  pointer-events: none;
+  user-select: none;
+  will-change: transform, opacity;
+  animation-name: heart-float-up;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.heart-p-1  { left:  6%; font-size: 11px; animation-duration: 11.5s; animation-delay: -1.8s; }
+.heart-p-2  { left: 11%; font-size: 14px; animation-duration: 14.2s; animation-delay: -7.4s; }
+.heart-p-3  { left: 16%; font-size:  9px; animation-duration: 10.6s; animation-delay: -4.1s; }
+.heart-p-4  { left: 22%; font-size: 13px; animation-duration: 13.4s; animation-delay: -9.5s; }
+.heart-p-5  { left: 27%; font-size: 10px; animation-duration: 12.1s; animation-delay: -2.6s; }
+.heart-p-6  { left: 32%; font-size: 15px; animation-duration: 15.0s; animation-delay: -11.2s; }
+.heart-p-7  { left: 38%; font-size: 10px; animation-duration: 10.9s; animation-delay: -5.3s; }
+.heart-p-8  { left: 43%; font-size: 13px; animation-duration: 13.8s; animation-delay: -8.0s; }
+.heart-p-9  { left: 49%; font-size:  9px; animation-duration: 11.2s; animation-delay: -3.2s; }
+.heart-p-10 { left: 54%; font-size: 14px; animation-duration: 14.6s; animation-delay: -10.4s; }
+.heart-p-11 { left: 60%; font-size: 11px; animation-duration: 12.6s; animation-delay: -1.1s; }
+.heart-p-12 { left: 65%; font-size: 13px; animation-duration: 13.1s; animation-delay: -6.7s; }
+.heart-p-13 { left: 71%; font-size: 10px; animation-duration: 11.9s; animation-delay: -4.6s; }
+.heart-p-14 { left: 76%; font-size: 15px; animation-duration: 15.4s; animation-delay: -12.1s; }
+.heart-p-15 { left: 81%; font-size: 11px; animation-duration: 10.4s; animation-delay: -2.9s; }
+.heart-p-16 { left: 86%; font-size: 13px; animation-duration: 13.9s; animation-delay: -8.7s; }
+.heart-p-17 { left: 91%; font-size:  9px; animation-duration: 12.3s; animation-delay: -5.9s; }
+.heart-p-18 { left: 95%; font-size: 12px; animation-duration: 14.0s; animation-delay: -9.8s; }
+.heart-p-19 { left: 35%; font-size: 12px; animation-duration: 11.7s; animation-delay: -6.2s; }
+.heart-p-20 { left: 68%; font-size: 11px; animation-duration: 13.3s; animation-delay: -3.7s; }
+
+/* 5. FESTIVE — warm gold & amber celebration sparks rising softly */
+@keyframes festive-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.6);
+  }
+  16% {
+    opacity: 0.95;
+  }
+  48% {
+    opacity: 0.65;
+    transform: translate3d(20px, -290px, 0) scale(1.15);
+  }
+  78% {
+    opacity: 0.35;
+    transform: translate3d(-16px, -490px, 0) scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(10px, -630px, 0) scale(0.4);
+  }
+}
+
+.festive-spark {
+  position: absolute;
+  bottom: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation-name: festive-rise;
+  animation-timing-function: ease-out;
+  animation-iteration-count: infinite;
+}
+
+.festive-gold {
+  background-color: #E8B87D;
+  box-shadow: 0 0 10px rgba(212, 163, 115, 0.85);
+}
+
+.festive-amber {
+  background-color: #F59E0B;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.72);
+}
+
+.festive-cream {
+  background-color: #FFF4DF;
+  box-shadow: 0 0 8px rgba(255, 244, 223, 0.8);
+}
+
+.festive-p-1  { left:  3%; width: 4px; height: 4px; animation-duration: 7.2s; animation-delay: -0.9s; }
+.festive-p-2  { left:  7%; width: 3px; height: 3px; animation-duration: 9.4s; animation-delay: -4.1s; }
+.festive-p-3  { left: 11%; width: 5px; height: 5px; animation-duration: 8.1s; animation-delay: -2.4s; }
+.festive-p-4  { left: 15%; width: 3px; height: 3px; animation-duration: 10.6s; animation-delay: -6.8s; }
+.festive-p-5  { left: 19%; width: 4px; height: 4px; animation-duration: 7.8s; animation-delay: -1.5s; }
+.festive-p-6  { left: 23%; width: 5px; height: 5px; animation-duration: 9.0s; animation-delay: -5.2s; }
+.festive-p-7  { left: 27%; width: 3px; height: 3px; animation-duration: 8.5s; animation-delay: -3.3s; }
+.festive-p-8  { left: 31%; width: 4px; height: 4px; animation-duration: 11.1s; animation-delay: -7.9s; }
+.festive-p-9  { left: 35%; width: 3px; height: 3px; animation-duration: 7.5s; animation-delay: -2.1s; }
+.festive-p-10 { left: 39%; width: 5px; height: 5px; animation-duration: 9.8s; animation-delay: -4.7s; }
+.festive-p-11 { left: 43%; width: 4px; height: 4px; animation-duration: 8.3s; animation-delay: -6.0s; }
+.festive-p-12 { left: 47%; width: 3px; height: 3px; animation-duration: 7.0s; animation-delay: -1.2s; }
+.festive-p-13 { left: 51%; width: 4px; height: 4px; animation-duration: 10.2s; animation-delay: -8.4s; }
+.festive-p-14 { left: 55%; width: 5px; height: 5px; animation-duration: 8.7s; animation-delay: -3.8s; }
+.festive-p-15 { left: 59%; width: 3px; height: 3px; animation-duration: 9.2s; animation-delay: -5.6s; }
+.festive-p-16 { left: 63%; width: 4px; height: 4px; animation-duration: 7.6s; animation-delay: -0.7s; }
+.festive-p-17 { left: 67%; width: 5px; height: 5px; animation-duration: 10.8s; animation-delay: -7.1s; }
+.festive-p-18 { left: 71%; width: 3px; height: 3px; animation-duration: 8.0s; animation-delay: -2.9s; }
+.festive-p-19 { left: 75%; width: 4px; height: 4px; animation-duration: 9.6s; animation-delay: -6.4s; }
+.festive-p-20 { left: 79%; width: 3px; height: 3px; animation-duration: 7.4s; animation-delay: -1.8s; }
+.festive-p-21 { left: 83%; width: 5px; height: 5px; animation-duration: 10.4s; animation-delay: -5.0s; }
+.festive-p-22 { left: 87%; width: 4px; height: 4px; animation-duration: 8.2s; animation-delay: -3.5s; }
+.festive-p-23 { left: 91%; width: 3px; height: 3px; animation-duration: 9.1s; animation-delay: -7.3s; }
+.festive-p-24 { left: 95%; width: 5px; height: 5px; animation-duration: 7.9s; animation-delay: -2.6s; }
+.festive-p-25 { left: 10%; width: 4px; height: 4px; animation-duration: 10.0s; animation-delay: -5.8s; }
+.festive-p-26 { left: 24%; width: 3px; height: 3px; animation-duration: 8.6s; animation-delay: -1.4s; }
+.festive-p-27 { left: 38%; width: 4px; height: 4px; animation-duration: 9.3s; animation-delay: -4.9s; }
+.festive-p-28 { left: 52%; width: 5px; height: 5px; animation-duration: 7.7s; animation-delay: -3.0s; }
+.festive-p-29 { left: 66%; width: 3px; height: 3px; animation-duration: 10.5s; animation-delay: -6.7s; }
+.festive-p-30 { left: 78%; width: 4px; height: 4px; animation-duration: 8.4s; animation-delay: -2.2s; }
+.festive-p-31 { left: 88%; width: 3px; height: 3px; animation-duration: 9.7s; animation-delay: -8.0s; }
+.festive-p-32 { left: 97%; width: 4px; height: 4px; animation-duration: 7.3s; animation-delay: -4.3s; }
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .steam-wisp {
+  .steam-wisp,
+  .seasonal-effect-overlay,
+  .snowfall-overlay,
+  .snowfall-particle,
+  .gold-sparkle,
+  .rain-drop,
+  .falling-petal,
+  .floating-heart,
+  .festive-spark {
     display: none !important;
     animation: none !important;
     will-change: auto;

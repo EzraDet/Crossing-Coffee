@@ -149,7 +149,9 @@ create table if not exists public.site_settings (
   google_maps_embed_url text not null default 'https://maps.google.com/maps?q=Toul+Kork,+Phnom+Penh,+Cambodia&t=&z=14&ie=UTF8&iwloc=&output=embed',
   contact_form_subtitle text not null default 'Questions about our drinks, group orders, or private coffee catering? Write us a note.',
   contact_form_subtitle_kh text not null default 'មានសំណួរអំពីភេសជ្ជៈ ការកម្ម៉ង់ជាក្រុម ឬសេវាកាហ្វេសម្រាប់កម្មវិធីផ្សេងៗ? សូមផ្ញើសារមកយើង។',
-  show_customize_section boolean not null default true
+  show_customize_section boolean not null default true,
+  seasonal_effect text not null default 'snow' check (seasonal_effect in ('none', 'gold_sparkles', 'snow', 'rain', 'petals', 'hearts', 'festive')),
+  show_steam boolean not null default true
 );
 
 -- Contact Messages (Get In Touch Form)
@@ -216,6 +218,8 @@ alter table public.site_settings add column if not exists google_maps_embed_url 
 alter table public.site_settings add column if not exists contact_form_subtitle text not null default '';
 alter table public.site_settings add column if not exists contact_form_subtitle_kh text not null default '';
 alter table public.site_settings add column if not exists show_customize_section boolean not null default true;
+alter table public.site_settings add column if not exists seasonal_effect text not null default 'snow';
+alter table public.site_settings add column if not exists show_steam boolean not null default true;
 
 -- ============================================================
 -- 2. ROW LEVEL SECURITY (RLS) & POLICIES

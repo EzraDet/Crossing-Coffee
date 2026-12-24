@@ -214,6 +214,20 @@ export interface Translations {
   bannerActiveLabel: string;
   bannerSetActive: string;
   bannerSetActiveCheck: string;
+  seasonalTitle: string;
+  seasonalDesc: string;
+  seasonalSteamLabel: string;
+  seasonalSteamDesc: string;
+  seasonalSteamOn: string;
+  seasonalSteamOff: string;
+  seasonalSaved: string;
+  seasonalEffectNone: string;
+  seasonalEffectGoldSparkles: string;
+  seasonalEffectSnow: string;
+  seasonalEffectRain: string;
+  seasonalEffectPetals: string;
+  seasonalEffectHearts: string;
+  seasonalEffectFestive: string;
 
   // Settings
   shopNameLabel: string;
@@ -599,6 +613,20 @@ export const translations: Record<Language, Translations> = {
     bannerActiveLabel: 'Active on Storefront',
     bannerSetActive: 'Set as Active Banner',
     bannerSetActiveCheck: 'Set as active hero banner',
+    seasonalTitle: 'Seasonal Banner Effect',
+    seasonalDesc: 'Choose a lightweight ambient particle effect for the live Hero Banner.',
+    seasonalSteamLabel: 'Coffee Steam Loop',
+    seasonalSteamDesc: 'Toggle warm rising steam wisps behind the headline.',
+    seasonalSteamOn: 'Steam ON',
+    seasonalSteamOff: 'Steam OFF',
+    seasonalSaved: 'Saved to storefront',
+    seasonalEffectNone: 'None (Clean)',
+    seasonalEffectGoldSparkles: 'Gold Sparkles',
+    seasonalEffectSnow: 'Snowfall',
+    seasonalEffectRain: 'Gentle Rain',
+    seasonalEffectPetals: 'Soft Petals',
+    seasonalEffectHearts: 'Floating Hearts',
+    seasonalEffectFestive: 'Festive Sparks',
 
     shopNameLabel: 'Shop Name',
     copyrightLabel: 'Copyright Text',
@@ -976,6 +1004,20 @@ export const translations: Record<Language, Translations> = {
     bannerActiveLabel: 'កំពុងបង្ហាញលើគេហទំព័រ',
     bannerSetActive: 'កំណត់ជាបដាសកម្ម',
     bannerSetActiveCheck: 'កំណត់ជាបដាធំលើទំព័រដើម',
+    seasonalTitle: 'Effect តាមរដូវកាល',
+    seasonalDesc: 'ជ្រើសរើស Effect ស្រាលៗសម្រាប់ផ្ទៃបដាទំព័រដើម។',
+    seasonalSteamLabel: 'ផ្សែងកាហ្វេ',
+    seasonalSteamDesc: 'បើក ឬបិទផ្សែងកាហ្វេក្តៅហុយឡើងនៅខាងក្រោយអត្ថបទ។',
+    seasonalSteamOn: 'បើកផ្សែង',
+    seasonalSteamOff: 'បិទផ្សែង',
+    seasonalSaved: 'បានរក្សាទុក',
+    seasonalEffectNone: 'គ្មាន (ស្អាត)',
+    seasonalEffectGoldSparkles: 'ពន្លឺមាស',
+    seasonalEffectSnow: 'ព្រិលធ្លាក់',
+    seasonalEffectRain: 'ភ្លៀងធ្លាក់ស្រាល',
+    seasonalEffectPetals: 'ផ្កាធ្លាក់',
+    seasonalEffectHearts: 'បេះដូង',
+    seasonalEffectFestive: 'ពិធីបុណ្យ',
 
     shopNameLabel: 'ឈ្មោះហាង',
     copyrightLabel: 'អត្ថបទរក្សាសិទ្ធិ',

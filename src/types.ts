@@ -2,6 +2,15 @@ export type OptionsType = 'sugar_level' | 'add_ons';
 
 export type OrderStatus = 'pending' | 'preparing' | 'completed' | 'cancelled';
 
+export type SeasonalEffect =
+  | 'none'
+  | 'gold_sparkles'
+  | 'snow'
+  | 'rain'
+  | 'petals'
+  | 'hearts'
+  | 'festive';
+
 export interface Category {
   id: string;
   name_en: string;
@@ -140,6 +149,8 @@ export interface SiteSettings {
   contact_form_subtitle?: string;
   contact_form_subtitle_kh?: string;
   show_customize_section?: boolean;
+  seasonal_effect?: SeasonalEffect;
+  show_steam?: boolean;
 }
 
 export interface ContactMessage {

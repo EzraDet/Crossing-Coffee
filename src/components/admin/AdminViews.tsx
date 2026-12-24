@@ -1,14 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Ban,
   Check,
+  CloudFog,
+  CloudRain,
   Copy,
   Download,
   Eye,
   EyeOff,
+  Flame,
+  Flower2,
+  Heart,
   Loader2,
   Pencil,
   Plus,
   Receipt,
+  Snowflake,
+  Sparkles,
   Trash2,
   Upload,
   X,
@@ -20,6 +28,7 @@ import type {
   NavLink,
   Order,
   OrderStatus,
+  SeasonalEffect,
   SiteSettings,
 } from '../../types';
 import { api } from '../../lib/api';
@@ -27,6 +36,7 @@ import { SUPABASE_SQL_MIGRATION } from '../../lib/sqlMigration';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { localizedName } from '../../lib/translations';
 import { CategoryIcon } from '../CategoryIcon';
+import { SeasonalEffectOverlay } from '../common/SeasonalEffectOverlay';
 import { ImageUploadField } from './ImageUploadField';
 import { InvoiceModal } from '../InvoiceModal';
 
@@ -1058,19 +1068,85 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
 /* -------------------------------------------------------------------------- */
 interface BannersViewProps {
   banners: Banner[];
+  settings?: SiteSettings | null;
+  onSaveEffects?: (payload: {
+    seasonal_effect?: SeasonalEffect;
+    show_steam?: boolean;
+  }) => Promise<void>;
   onCreate: (payload: Omit<Banner, 'id'>) => Promise<void>;
   onUpdate: (id: string, payload: Partial<Omit<Banner, 'id'>>) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }
 
+const SEASONAL_OPTIONS: {
+  id: SeasonalEffect;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { id: 'none', icon: Ban },
+  { id: 'gold_sparkles', icon: Sparkles },
+  { id: 'snow', icon: Snowflake },
+  { id: 'rain', icon: CloudRain },
+  { id: 'petals', icon: Flower2 },
+  { id: 'hearts', icon: Heart },
+  { id: 'festive', icon: Flame },
+];
+
 export const BannersView: React.FC<BannersViewProps> = ({
   banners,
+  settings = null,
+  onSaveEffects,
   onCreate,
   onUpdate,
   onDelete,
 }) => {
   const { t, lang } = useLanguage();
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [effectSaving, setEffectSaving] = useState(false);
+  const [effectSaved, setEffectSaved] = useState(false);
+  const [effectError, setEffectError] = useState<string | null>(null);
+
+  const activeSeasonalEffect: SeasonalEffect = settings?.seasonal_effect ?? 'snow';
+  const steamEnabled = settings?.show_steam !== false;
+
+  const effectLabel = (id: SeasonalEffect): string => {
+    switch (id) {
+      case 'none':
+        return t.seasonalEffectNone;
+      case 'gold_sparkles':
+        return t.seasonalEffectGoldSparkles;
+      case 'snow':
+        return t.seasonalEffectSnow;
+      case 'rain':
+        return t.seasonalEffectRain;
+      case 'petals':
+        return t.seasonalEffectPetals;
+      case 'hearts':
+        return t.seasonalEffectHearts;
+      case 'festive':
+        return t.seasonalEffectFestive;
+    }
+  };
+
+  const applyEffectChange = async (payload: {
+    seasonal_effect?: SeasonalEffect;
+    show_steam?: boolean;
+  }) => {
+    if (!onSaveEffects) return;
+    setEffectError(null);
+    setEffectSaved(false);
+    setEffectSaving(true);
+    try {
+      await onSaveEffects(payload);
+      setEffectSaved(true);
+      window.setTimeout(() => setEffectSaved(false), 2600);
+    } catch (err) {
+      setEffectError(
+        err instanceof Error ? err.message : 'Unable to save banner effect settings.'
+      );
+    } finally {
+      setEffectSaving(false);
+    }
+  };
   const [subtitle, setSubtitle] = useState('Welcome to');
   const [subtitleKh, setSubtitleKh] = useState('');
   const [title, setTitle] = useState('CROSSING COFFEE');
@@ -1166,51 +1242,131 @@ export const BannersView: React.FC<BannersViewProps> = ({
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div className="lg:col-span-2 space-y-4">
-        {banners.map((banner) => {
-          const displaySub =
-            lang === 'km' && banner.subtitle_kh?.trim()
-              ? banner.subtitle_kh
-              : banner.subtitle;
-          const displayTitle =
-            lang === 'km' && banner.title_kh?.trim()
-              ? banner.title_kh
-              : banner.title;
-          const displayHeadline =
-            lang === 'km' && banner.sub_headline_kh?.trim()
-              ? banner.sub_headline_kh
-              : banner.sub_headline;
-          const displayDesc =
-            lang === 'km' && banner.description_kh?.trim()
-              ? banner.description_kh
-              : banner.description;
-          const displayBtn1 =
-            lang === 'km' && banner.primary_btn_label_kh?.trim()
-              ? banner.primary_btn_label_kh
-              : banner.primary_btn_label || t.heroDefaultPrimaryBtn;
-          const displayBtn2 =
-            lang === 'km' && banner.secondary_btn_label_kh?.trim()
-              ? banner.secondary_btn_label_kh
-              : banner.secondary_btn_label || t.heroDefaultSecondaryBtn;
-          return (
-            <div
-              key={banner.id}
-              className="bg-white border border-[#EAEAEA] rounded-xl overflow-hidden"
-            >
-              <div className="relative min-h-[196px] py-6 hero-espresso-gradient flex flex-col items-center justify-center px-6 text-center">
-                {banner.image_url && (
-                  <>
-                    <img
-                      src={banner.image_url}
-                      alt={displayTitle}
-                      referrerPolicy="no-referrer"
-                      className="absolute inset-0 w-full h-full object-cover opacity-45"
-                    />
-                    <div className="absolute inset-0 bg-black/50" />
-                  </>
-                )}
-                <div className="relative z-10 max-w-lg mx-auto">
+    <div className="space-y-6">
+      {/* Seasonal Effect Switcher & Coffee Steam Controls */}
+      <div className="bg-white border border-[#EAEAEA] rounded-xl p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h2 className="text-sm font-bold text-[#171717]">{t.seasonalTitle}</h2>
+              {effectSaving && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#737373]">
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  {t.adminSaving}
+                </span>
+              )}
+              {effectSaved && !effectSaving && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                  <Check className="w-3 h-3" />
+                  {t.seasonalSaved}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-[#737373] mt-0.5">{t.seasonalDesc}</p>
+          </div>
+
+          <button
+            type="button"
+            disabled={effectSaving || !onSaveEffects}
+            onClick={() => void applyEffectChange({ show_steam: !steamEnabled })}
+            className={`h-9 px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-2 shrink-0 whitespace-nowrap transition-colors cursor-pointer disabled:opacity-60 ${
+              steamEnabled
+                ? 'border-[#D4A373] bg-[#FBF4EC] text-[#7A532E] hover:bg-[#F5E8D8]'
+                : 'border-[#E5E5E5] bg-[#FAFAFA] text-[#525252] hover:bg-[#F0F0F0]'
+            }`}
+            title={t.seasonalSteamDesc}
+          >
+            <CloudFog className="w-3.5 h-3.5 shrink-0" />
+            <span>{steamEnabled ? t.seasonalSteamOn : t.seasonalSteamOff}</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+          {SEASONAL_OPTIONS.map(({ id, icon: Icon }) => {
+            const selected = activeSeasonalEffect === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                disabled={effectSaving || !onSaveEffects}
+                onClick={() => void applyEffectChange({ seasonal_effect: id })}
+                className={`flex flex-col items-center justify-center gap-1.5 px-3 py-3 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60 ${
+                  selected
+                    ? 'border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]'
+                    : 'border-[#EAEAEA] bg-white text-[#525252] hover:border-[#D4D4D4] hover:bg-[#FAFAFA] hover:text-[#171717]'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span className="text-[11px] text-center leading-tight font-khmer">
+                  {effectLabel(id)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {effectError && (
+          <p className="text-xs font-medium text-[#DC2626]">{effectError}</p>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-4">
+          {banners.map((banner) => {
+            const displaySub =
+              lang === 'km' && banner.subtitle_kh?.trim()
+                ? banner.subtitle_kh
+                : banner.subtitle;
+            const displayTitle =
+              lang === 'km' && banner.title_kh?.trim()
+                ? banner.title_kh
+                : banner.title;
+            const displayHeadline =
+              lang === 'km' && banner.sub_headline_kh?.trim()
+                ? banner.sub_headline_kh
+                : banner.sub_headline;
+            const displayDesc =
+              lang === 'km' && banner.description_kh?.trim()
+                ? banner.description_kh
+                : banner.description;
+            const displayBtn1 =
+              lang === 'km' && banner.primary_btn_label_kh?.trim()
+                ? banner.primary_btn_label_kh
+                : banner.primary_btn_label || t.heroDefaultPrimaryBtn;
+            const displayBtn2 =
+              lang === 'km' && banner.secondary_btn_label_kh?.trim()
+                ? banner.secondary_btn_label_kh
+                : banner.secondary_btn_label || t.heroDefaultSecondaryBtn;
+            return (
+              <div
+                key={banner.id}
+                className="bg-white border border-[#EAEAEA] rounded-xl overflow-hidden"
+              >
+                <div className="relative min-h-[196px] py-6 overflow-hidden hero-espresso-gradient flex flex-col items-center justify-center px-6 text-center">
+                  {banner.image_url && (
+                    <>
+                      <img
+                        src={banner.image_url}
+                        alt={displayTitle}
+                        referrerPolicy="no-referrer"
+                        className="absolute inset-0 z-0 w-full h-full object-cover opacity-45"
+                      />
+                      <div className="absolute inset-0 z-0 bg-black/50" />
+                    </>
+                  )}
+                  {steamEnabled && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
+                    >
+                      <span className="steam-wisp steam-wisp-1" />
+                      <span className="steam-wisp steam-wisp-2" />
+                      <span className="steam-wisp steam-wisp-3" />
+                      <span className="steam-wisp steam-wisp-4" />
+                    </div>
+                  )}
+                  <SeasonalEffectOverlay effect={activeSeasonalEffect} />
+                  <div className="relative z-20 max-w-lg mx-auto">
                   <p className="font-editorial italic text-sm text-[#E8DFD5]">
                     {displaySub}
                   </p>
@@ -1484,6 +1640,7 @@ export const BannersView: React.FC<BannersViewProps> = ({
           )}
         </div>
       </form>
+      </div>
     </div>
   );
 };

@@ -4,6 +4,7 @@ import type { Banner, SiteSettings } from '../types';
 import { DEFAULT_BANNER_FIELDS } from '../lib/api';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useParallax } from '../hooks/useParallax';
+import { SeasonalEffectOverlay } from './common/SeasonalEffectOverlay';
 
 interface HeroBannerProps {
   banner: Banner | null;
@@ -69,16 +70,19 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
         </div>
       )}
 
-      {/* Pure-CSS Staggered Coffee Steam Overlay (z-10) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
-      >
-        <span className="steam-wisp steam-wisp-1" />
-        <span className="steam-wisp steam-wisp-2" />
-        <span className="steam-wisp steam-wisp-3" />
-        <span className="steam-wisp steam-wisp-4" />
-      </div>
+      {/* Pure-CSS Coffee Steam & Seasonal Effect Overlays (z-10) */}
+      {settings.show_steam !== false && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
+        >
+          <span className="steam-wisp steam-wisp-1" />
+          <span className="steam-wisp steam-wisp-2" />
+          <span className="steam-wisp steam-wisp-3" />
+          <span className="steam-wisp steam-wisp-4" />
+        </div>
+      )}
+      <SeasonalEffectOverlay effect={settings.seasonal_effect ?? 'snow'} />
 
       {/* Centered Bilingual Content & CTAs (z-20) */}
       <div className="relative z-20 flex flex-col items-center justify-center text-center h-full px-4 max-w-3xl mx-auto">

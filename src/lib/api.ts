@@ -9,6 +9,7 @@ import type {
   OrderItem,
   OrderStatus,
   Product,
+  SeasonalEffect,
   SiteSettings,
   StorefrontData,
   SugarLevelOption,
@@ -84,7 +85,29 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   contact_form_subtitle_kh:
     'មានសំណួរអំពីភេសជ្ជៈ ការកម្ម៉ង់ជាក្រុម ឬសេវាកាហ្វេសម្រាប់កម្មវិធីផ្សេងៗ? សូមផ្ញើសារមកយើង។',
   show_customize_section: true,
+  seasonal_effect: 'snow',
+  show_steam: true,
 };
+
+export const VALID_SEASONAL_EFFECTS: readonly SeasonalEffect[] = [
+  'none',
+  'gold_sparkles',
+  'snow',
+  'rain',
+  'petals',
+  'hearts',
+  'festive',
+];
+
+function normalizeSeasonalEffect(raw: unknown): SeasonalEffect {
+  if (
+    typeof raw === 'string' &&
+    (VALID_SEASONAL_EFFECTS as readonly string[]).includes(raw)
+  ) {
+    return raw as SeasonalEffect;
+  }
+  return 'snow';
+}
 
 export const DEFAULT_CUP_SIZES: CupSize[] = [
   {
@@ -436,6 +459,11 @@ function normalizeSettings(row: Record<string, unknown> | null): SiteSettings {
       row.show_customize_section === null
         ? true
         : Boolean(row.show_customize_section),
+    seasonal_effect: normalizeSeasonalEffect(row.seasonal_effect),
+    show_steam:
+      row.show_steam === undefined || row.show_steam === null
+        ? true
+        : Boolean(row.show_steam),
   };
 }
 
@@ -1479,6 +1507,14 @@ export const api = {
       .single();
 
     if (error && isMissingColumnError(error)) {
+      if (
+        payload.seasonal_effect !== undefined ||
+        payload.show_steam !== undefined
+      ) {
+        throw new Error(
+          'Missing seasonal_effect / show_steam columns on site_settings table. Please run the updated SQL migration script in Supabase SQL Editor.'
+        );
+      }
       if (payload.show_customize_section === false) {
         throw new Error(
           'Missing show_customize_section column on site_settings table. Please run the SQL migration script in Supabase SQL Editor.'
@@ -1500,6 +1536,8 @@ export const api = {
         'contact_form_subtitle',
         'contact_form_subtitle_kh',
         'show_customize_section',
+        'seasonal_effect',
+        'show_steam',
       ];
       const fallback: Record<string, unknown> = { ...payload };
       extendedKeys.forEach((k) => delete fallback[k]);
